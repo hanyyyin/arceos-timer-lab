@@ -33,6 +33,7 @@ sched-rr = ["multitask", "preempt"]
 sched-cfs = ["multitask", "preempt"]
 
 test = ["percpu?/sp-naive"]
+timer-probe = ["multitask", "irq"]
 
 [dependencies]
 cfg-if = "1.0"

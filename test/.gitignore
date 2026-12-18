@@ -1,0 +1,6 @@
+/target/
+/results/
+/.venv/
+*.elf
+*.bin
+__pycache__/

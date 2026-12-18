@@ -20,6 +20,7 @@ paging = ["axhal/paging", "axmm"]
 ipi = ["dep:axipi"]
 
 multitask = ["axtask/multitask"]
+timer-probe = ["multitask", "irq", "axtask/timer-probe"]
 fs = ["axdriver", "axfs"]
 net = ["axdriver", "axnet"]
 display = ["axdriver", "axdisplay"]

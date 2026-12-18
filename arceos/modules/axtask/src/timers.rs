@@ -6,6 +6,8 @@ use timer_list::{TimeValue, TimerEvent, TimerList};
 
 use axhal::time::wall_time;
 
+#[cfg(feature = "timer-probe")]
+use crate::timer_probe::{Event, emit};
 use crate::{AxTaskRef, select_run_queue};
 
 static TIMER_TICKET_ID: AtomicU64 = AtomicU64::new(1);
@@ -39,7 +41,15 @@ pub fn set_alarm_wakeup(deadline: TimeValue, task: AxTaskRef) {
     TIMER_LIST.with_current(|timer_list| {
         let ticket_id = TIMER_TICKET_ID.fetch_add(1, Ordering::AcqRel);
         task.set_timer_ticket(ticket_id);
+        #[cfg(feature = "timer-probe")]
+        let id = task.id().as_u64();
         timer_list.set(deadline, TaskWakeupEvent { ticket_id, task });
+        #[cfg(feature = "timer-probe")]
+        emit(Event::Insert {
+            id,
+            ticket: ticket_id,
+            deadline: deadline.as_nanos() as u64,
+        });
     })
 }
 
@@ -52,6 +62,11 @@ pub fn check_events() {
         }
         .expire_one(now);
         if let Some((_deadline, event)) = event {
+            #[cfg(feature = "timer-probe")]
+            emit(Event::Remove {
+                id: event.task.id().as_u64(),
+                ticket: event.ticket_id,
+            });
             event.callback(now);
         } else {
             break;

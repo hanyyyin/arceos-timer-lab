@@ -258,9 +258,18 @@ fn init_interrupt() {
     }
 
     axhal::irq::register(axconfig::devices::TIMER_IRQ, || {
+        #[cfg(feature = "timer-probe")]
+        let start = axhal::time::monotonic_time_nanos();
+        #[cfg(feature = "timer-probe")]
+        let wall = axhal::time::wall_time_nanos();
         update_timer();
         #[cfg(feature = "multitask")]
         axtask::on_timer_tick();
+        #[cfg(feature = "timer-probe")]
+        axtask::timer_probe::emit(axtask::timer_probe::Event::Tick {
+            wall,
+            elapsed: axhal::time::monotonic_time_nanos() - start,
+        });
     });
 
     #[cfg(feature = "ipi")]

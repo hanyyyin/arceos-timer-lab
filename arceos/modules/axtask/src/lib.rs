@@ -47,6 +47,8 @@ cfg_if::cfg_if! {
 
         #[cfg(feature = "irq")]
         mod timers;
+        #[cfg(feature = "timer-probe")]
+        pub mod timer_probe;
 
         #[doc(cfg(feature = "multitask"))]
         pub use self::api::*;

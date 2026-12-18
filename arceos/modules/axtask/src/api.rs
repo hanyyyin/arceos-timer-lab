@@ -115,7 +115,13 @@ pub fn init_scheduler_secondary() {
 #[doc(cfg(feature = "irq"))]
 pub fn on_timer_tick() {
     use kernel_guard::NoOp;
+    #[cfg(feature = "timer-probe")]
+    let start = axhal::time::monotonic_time_nanos();
     crate::timers::check_events();
+    #[cfg(feature = "timer-probe")]
+    crate::timer_probe::emit(crate::timer_probe::Event::Checked(
+        axhal::time::monotonic_time_nanos() - start,
+    ));
     // Since irq and preemption are both disabled here,
     // we can get current run queue with the default `kernel_guard::NoOp`.
     current_run_queue::<NoOp>().scheduler_timer_tick();

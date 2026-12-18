@@ -14,6 +14,8 @@ use axhal::context::TaskContext;
 use axhal::tls::TlsArea;
 
 use crate::task_ext::AxTaskExt;
+#[cfg(feature = "timer-probe")]
+use crate::timer_probe::{Event, emit};
 use crate::{AxCpuMask, AxTask, AxTaskRef, WaitQueue};
 
 /// A unique identifier for a thread.
@@ -356,7 +358,14 @@ impl TaskInner {
     #[inline]
     #[cfg(feature = "irq")]
     pub(crate) fn timer_ticket_expired(&self) {
+        #[cfg(feature = "timer-probe")]
+        let ticket = self.timer_ticket();
         self.timer_ticket_id.store(0, Ordering::Release);
+        #[cfg(feature = "timer-probe")]
+        emit(Event::Invalidate {
+            id: self.id.as_u64(),
+            ticket,
+        });
     }
 
     #[inline]
@@ -450,6 +459,13 @@ impl fmt::Debug for TaskInner {
 
 impl Drop for TaskInner {
     fn drop(&mut self) {
+        #[cfg(feature = "timer-probe")]
+        if let Some(stack) = &self.kstack {
+            emit(Event::DropTask {
+                id: self.id.as_u64(),
+                stack: stack.ptr.as_ptr() as usize,
+            });
+        }
         debug!("task drop: {}", self.id_name());
     }
 }
@@ -475,7 +491,14 @@ impl TaskStack {
 
 impl Drop for TaskStack {
     fn drop(&mut self) {
+        #[cfg(feature = "timer-probe")]
+        let stack = self.ptr.as_ptr() as usize;
         unsafe { alloc::alloc::dealloc(self.ptr.as_ptr(), self.layout) }
+        #[cfg(feature = "timer-probe")]
+        emit(Event::FreeStack {
+            stack,
+            bytes: self.layout.size(),
+        });
     }
 }
 

@@ -1,0 +1,16 @@
+[package]
+name = "timer-lab"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+axstd = { path = "../arceos/ulib/axstd", features = ["multitask", "irq", "sched-fifo"] }
+axruntime = { path = "../arceos/modules/axruntime", features = ["timer-probe"] }
+axtask = { path = "../arceos/modules/axtask" }
+axhal = { path = "../arceos/modules/axhal" }
+axconfig = { path = "../arceos/modules/axconfig" }
+kspin = "0.2"
+
+[profile.release]
+lto = true

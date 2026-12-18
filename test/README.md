@@ -1,0 +1,52 @@
+# ArceOS 定时器测试
+
+本目录是独立的 ArceOS 应用。场景和对照见[测试设计](../docs/测试设计.md)。下列命令在仓库根目录执行。
+
+## 运行
+
+需要仓库指定的 Rust nightly、RISC-V 裸机目标、GNU Make、ArceOS 构建工具和 `qemu-system-riscv64`。采集与生成 CSV 只用 Python 标准库。绘图环境首次安装可执行
+
+```sh
+python3 -m venv test/.venv
+test/.venv/bin/python -m pip install -r test/requirements.txt
+```
+
+```sh
+# 快速核对所有路径，启动一次，每组 T1 跑 32 个请求
+python3 test/scripts/run.py --quick
+
+# 正式基线，独立启动三次，每组 T1 跑 256 个请求
+python3 test/scripts/run.py --label baseline
+
+# 单独检查集中到期，保留 T0，省略绘图
+python3 test/scripts/run.py --suite t3 --runs 1 --no-plot
+```
+
+`--suite` 可选 `all`、`t0`、`t1`、`t3`、`t4`。每次启动先执行 T0，随后按组运行。默认每次启动超时为 240 秒，可用 `--timeout` 调整。测试以单核 FIFO 为前提。不要同时运行多个采集进程，以免共享构建目录或干扰计时。
+
+每次运行新建 `test/results/<label>/<时间戳>/`，路径在终端输出。启动失败、断言失败或记录不完整时脚本以非零状态退出。查看该目录的 `build.log` 和对应 `boot-*.log`，排除问题后重新运行。目录中保留配置、内核镜像和记录工具链与源文件校验值的 `manifest.json`。构建缓存、虚拟环境和生成结果默认不提交。
+
+## 读数与复测
+
+| 输出 | 内容 |
+| --- | --- |
+| `summary.csv` | 每项指标的逐轮数值和中位数。列名标明时间和容量单位 |
+| `t0.csv` | 自然超时、提前通知和跨轮等待的断言结果及成功唤醒次数 |
+| `t1.csv`、`request.csv`、`t1.png` | 每组峰值、实际提前返回数、每次返回后的堆状态。`pace_500` 同时作为单任务并发对照。连续组整批耗时包含创建工作任务的时间 |
+| `t3.csv`、`tick.csv`、`t3*.png` | 相对共同截止时间的探测与逐 tick 记录。`probe=1` 表示探测任务成功进入就绪队列。`irq_ns` 只覆盖时钟回调主体，包含观测成本 |
+| `t4.csv`、`task.csv`、`t4.png` | 相对全批退出的辅助任务退出、任务析构和栈归还时间。尚未观察到的时间戳留空。普通等待没有截止时间 |
+
+完成后续内核改动后，保持负载不变，用 `--label optimized` 采集。将以下路径变量设为对应运行输出的目录。只传一个目录可由串口日志重建 CSV 和图表。
+
+```sh
+test/.venv/bin/python test/scripts/plot.py "$BASELINE_DIR"
+test/.venv/bin/python test/scripts/plot.py "$BASELINE_DIR" "$OPTIMIZED_DIR"
+```
+
+双版本结果在后一个目录的 `comparison/` 中。差值为后者中位数减前者中位数，基线为零时百分比留空。比较会检查场景、快速模式、工具链、QEMU 版本、配置及测试源码。只改变标签不会切换内核实现。
+
+## 观测边界
+
+测试应用在 [Cargo.toml](Cargo.toml) 显式启用 `axruntime/timer-probe`，普通构建默认关闭。内核仅向[观测器](src/observe.rs)传递数值，不延长任务引用的生命周期。后续若新增物理删除路径，应对每个实际移除的工作事件恰好报告一次 `Remove`，保留注册、失效、唤醒和回收观测点。比较以相同请求为准，允许优化版到期时没有旧事件可弹出。
+
+QEMU 的时钟相位、宿主机调度和逐事件观测都会影响耗时。先检查逐次结果和实际弹出数量，再看中位数。三次启动用于课程对照，不能据此估计 P99。

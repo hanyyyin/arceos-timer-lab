@@ -368,6 +368,8 @@ impl<G: BaseGuard> CurrentRunQueueRef<'_, G> {
             axhal::power::system_off();
         } else {
             curr.set_state(TaskState::Exited);
+            #[cfg(feature = "timer-probe")]
+            crate::timer_probe::emit(crate::timer_probe::Event::Exit(curr.id().as_u64()));
 
             // Notify the joiner task.
             curr.notify_exit(exit_code);
@@ -476,6 +478,10 @@ impl AxRunQueue {
         // If the task's state matches `current_state`, set its state to `Ready` and
         // put it back to the run queue (except idle task).
         if task.transition_state(current_state, TaskState::Ready) && !task.is_idle() {
+            #[cfg(feature = "timer-probe")]
+            if current_state == TaskState::Blocked {
+                crate::timer_probe::emit(crate::timer_probe::Event::Ready(task.id().as_u64()));
+            }
             // If the task is blocked, wait for the task to finish its scheduling process.
             // See `unblock_task()` for details.
             if current_state == TaskState::Blocked {

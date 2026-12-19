@@ -1,6 +1,6 @@
 use core::sync::atomic::{AtomicU64, Ordering};
 
-use kernel_guard::NoOp;
+use kernel_guard::{NoOp, NoPreemptIrqSave};
 use lazyinit::LazyInit;
 use timer_list::{TimeValue, TimerEvent, TimerList};
 
@@ -8,7 +8,7 @@ use axhal::time::wall_time;
 
 #[cfg(feature = "timer-probe")]
 use crate::timer_probe::{Event, emit};
-use crate::{AxTaskRef, select_run_queue};
+use crate::{AxTaskRef, CurrentTask, select_run_queue};
 
 static TIMER_TICKET_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -19,6 +19,59 @@ percpu_static! {
 struct TaskWakeupEvent {
     ticket_id: u64,
     task: AxTaskRef,
+}
+
+/// Identity of one timed wait. Kept on the waiter's stack, without a task reference.
+pub(super) struct Alarm {
+    ticket_id: u64,
+    #[cfg(feature = "smp")]
+    cpu_id: usize,
+}
+
+impl Alarm {
+    /// Finish a timed wait after the wait queue lock has been released.
+    pub(super) fn finish(self, curr: &CurrentTask, timed_out: bool) {
+        let _guard = NoPreemptIrqSave::new();
+        if !timed_out {
+            self.cancel_local();
+        }
+        // Also invalidates an event left on another CPU after migration.
+        curr.timer_ticket_expired();
+    }
+
+    /// Called with local interrupts and preemption disabled.
+    fn cancel_local(&self) {
+        #[cfg(feature = "smp")]
+        if self.cpu_id != axhal::percpu::this_cpu_id() {
+            return;
+        }
+
+        TIMER_LIST.with_current(|list| {
+            #[cfg(feature = "timer-probe")]
+            let watch = crate::timer_probe::scan_deadline();
+            #[cfg(feature = "timer-probe")]
+            let start = (watch != 0).then(axhal::time::wall_time_nanos);
+            list.cancel(|event| {
+                if event.ticket_id != self.ticket_id {
+                    return false;
+                }
+                // Report only actual removals, while the ticket is still live.
+                #[cfg(feature = "timer-probe")]
+                emit(Event::Remove {
+                    id: event.task.id().as_u64(),
+                    ticket: event.ticket_id,
+                });
+                true
+            });
+            #[cfg(feature = "timer-probe")]
+            if let Some(start) = start {
+                let end = axhal::time::wall_time_nanos();
+                if start <= watch && watch < end {
+                    emit(Event::Scan { start, end });
+                }
+            }
+        });
+    }
 }
 
 impl TimerEvent for TaskWakeupEvent {
@@ -37,7 +90,8 @@ impl TimerEvent for TaskWakeupEvent {
     }
 }
 
-pub fn set_alarm_wakeup(deadline: TimeValue, task: AxTaskRef) {
+/// Register an alarm on the current CPU with local IRQs and preemption disabled.
+pub(super) fn set_alarm_wakeup(deadline: TimeValue, task: AxTaskRef) -> Alarm {
     TIMER_LIST.with_current(|timer_list| {
         let ticket_id = TIMER_TICKET_ID.fetch_add(1, Ordering::AcqRel);
         task.set_timer_ticket(ticket_id);
@@ -50,6 +104,11 @@ pub fn set_alarm_wakeup(deadline: TimeValue, task: AxTaskRef) {
             ticket: ticket_id,
             deadline: deadline.as_nanos() as u64,
         });
+        Alarm {
+            ticket_id,
+            #[cfg(feature = "smp")]
+            cpu_id: axhal::percpu::this_cpu_id(),
+        }
     })
 }
 

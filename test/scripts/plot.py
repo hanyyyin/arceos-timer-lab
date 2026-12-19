@@ -11,7 +11,7 @@ import numpy as np
 from matplotlib import font_manager
 from matplotlib import pyplot as plt
 from matplotlib.lines import Line2D
-from records import collect, metrics, require, write_csv
+from records import collect, metrics, overlap_case, require, timing, write_csv
 
 INK, MUTED, GRID = "#172b43", "#526879", "#e1e8ef"
 COLORS = ["#096e97", "#d55e23"]
@@ -43,7 +43,7 @@ plt.rcParams.update(
         "font.size": 10,
         "text.color": INK,
         "axes.labelcolor": MUTED,
-        "axes.titleweight": 600,
+        "axes.titleweight": "bold",
         "axes.titlepad": 12,
         "axes.titlesize": 12,
         "axes.spines.top": False,
@@ -67,7 +67,7 @@ plt.rcParams.update(
 
 def layout(data, title, note, height=7):
     fig = plt.figure(figsize=(13, height))
-    fig.text(0.065, 0.93, title, weight=600, fontsize=18)
+    fig.text(0.065, 0.93, title, weight="bold", fontsize=18)
     fig.text(0.065, 0.883, note, color=MUTED)
     fig.legend(
         [Line2D([], [], color=c, lw=4) for c in COLORS[: len(data)]],
@@ -228,9 +228,10 @@ def t3(data, out):
         5.8,
     )
     for ax, key, title in zip(
-        fig.subplots(1, 2),
-        ["max_irq_us", "wake_late_us"],
+        fig.subplots(1, 3),
+        ["max_check_us", "max_irq_us", "wake_late_us"],
         [
+            tr("最长事件处理", "Longest check_events"),
             tr("窗口内最长时钟回调", "Longest IRQ"),
             tr("恢复时刻减去探测截止时间", "Resume minus deadline"),
         ],
@@ -251,6 +252,16 @@ def t4(data, out):
         6,
     )
     ax = fig.subplots()
+    # Fast reclamation overlaps the axis at the three-second scale.
+    detail = ax.inset_axes([0.28, 0.28, 0.31, 0.43])
+    detail.set(
+        xlim=(0, 500),
+        ylim=(-0.35, 8.6),
+        xticks=[0, 100, 200, 300, 400, 500],
+        yticks=[0, 4, 8],
+        xlabel=tr("退出后前 500 µs", "First 500 µs"),
+    )
+    detail.tick_params(labelsize=8)
     for i, (label, boots) in enumerate(data):
         for case, style, name in [
             ("timed", "-", tr("超时等待", "Timed")),
@@ -283,6 +294,7 @@ def t4(data, out):
                 label=f"{label}   {name}",
                 lw=2.5,
             )
+            detail.step(np.array(points) / 1e3, mib, where="post", color=COLORS[i], ls=style, lw=1.6)
     deadlines = [
         int(r["deadline_ns"]) / 1e9
         for _, boots in data
@@ -309,6 +321,123 @@ def t4(data, out):
     )
     ax.legend(loc="center left", bbox_to_anchor=(0.04, 0.5))
     save(fig, out, "t4")
+
+
+def scan(data, out, icount=False):
+    title = tr("补充测试    有效定时事件越多，提前返回要多花多久？", "Cost of early return with live timers")
+    if icount:
+        title = tr("指令计数复核    每次提前返回消耗的虚拟时间", "Time per early return with QEMU icount")
+    fig = layout(
+        data,
+        title,
+        tr(
+            "每轮连续执行 512 次条件已满足的超时等待。点为每次平均耗时的跨轮中位数，细线表示各轮极差。",
+            "512 immediately satisfied timed waits per boot. Median of per-boot means and range.",
+        ),
+        5.8,
+    )
+    ax = fig.subplots()
+    live = [int(r["live"]) for r in data[0][1][0]["scan"]]
+    for i, (_, boots) in enumerate(data):
+        samples = [values(boots, "Scan", str(n), "mean_us") for n in live]
+        mids = [median(v) for v in samples]
+        ax.plot(live, mids, marker=["o", "s"][i], color=COLORS[i])
+        for n, v, mid in zip(live, samples, mids):
+            ax.vlines(n, min(v), max(v), lw=1.4, color=COLORS[i])
+            below = i == 0 and len(data) == 2
+            ax.annotate(
+                f"{mid:.3f}" if icount else f"{mid:.2f}",
+                (n, min(v) if below else max(v)),
+                xytext=(0, -15 if below else 8),
+                textcoords="offset points",
+                color=COLORS[i],
+                ha="center",
+                weight="bold",
+            )
+    ax.set(
+        xticks=live,
+        xlabel=tr("计时期间堆中有效的背景事件数", "Live background timers"),
+        ylabel=(
+            tr("每次等待的虚拟时间（µs）", "Virtual time per wait (µs)")
+            if icount else tr("每次等待平均耗时（µs）", "Mean time per wait (µs)")
+        ),
+        ylim=(-0.07 * ax.get_ylim()[1], ax.get_ylim()[1] * 1.12),
+    )
+    save(fig, out, "scan")
+
+
+def wakeups(data, out, table, icount):
+    """Export the clock readings and show one dot per independent boot."""
+    overlap = table == "overlap"
+    records = []
+    for label, boots in data:
+        for i, boot in enumerate(boots, 1):
+            for r in boot[table]:
+                sample = dict(version=label, run=i, **r, **timing(r))
+                if overlap:
+                    start, end = int(r["scan_start_ns"]), int(r["scan_end_ns"])
+                    sample["scan_us"] = (end - start) / 1000 if end else ""
+                    sample["scan_tail_us"] = (end - int(r["deadline_ns"])) / 1000 if end else ""
+                else:
+                    sample["wake_stale_pops"] = next(
+                        t["stale_pops"] for t in boot["tick"]
+                        if t["background"] == r["background"] and t["probe"] == "1"
+                    )
+                records.append(sample)
+    write_csv(out / f"{table}_samples.csv", records[0].keys(), [s.values() for s in records])
+    if overlap:
+        title = tr("重叠测试    持续取消期间，正常任务能否及时恢复？", "Wakeup during cancellation")
+        note = tr(
+            "横轴为背景睡眠任务数和负载。每点为一轮 8 次的中位数（右下为命中次数），横线和数字为跨轮中位数。",
+            "Live sleepers and load. Dots = median of 8 trials per boot (hit count at lower right). Lines and numbers = medians across boots.",
+        )
+        keys = ["0_yield", "0_cancel", "1024_yield", "1024_cancel"]
+        labels = [k.replace("_yield", tr(" / 让出", " / yield")).replace("_cancel", tr(" / 取消", " / cancel"))
+                  for k in keys]
+        panels = [
+            ("response_us", tr("预定中断 → 回调入口", "Programmed to entry")),
+            ("service_us", tr("回调入口 → 恢复", "Entry to resume")),
+            ("total_us", tr("任务截止 → 恢复", "Deadline to resume")),
+            ("scan_hits", tr("每轮 8 次中到期与扫描重叠的次数", "Scan hits per 8 trials")),
+        ]
+    else:
+        title = tr("T3    探测任务的唤醒时间花在哪里？", "T3   Where is time spent before resume?")
+        note = tr(
+            "横轴为提前返回请求数。每点为一次独立启动，横线和数字为中位数。相位差允许为负，各图纵轴独立。",
+            "Early returns on x-axis. Dots = boots, lines = medians. Signed phase, independent y scales.",
+        )
+        keys = labels = ["0", "256", "2048"]
+        panels = [
+            ("phase_us", tr("相位差  /  预定中断减去任务截止", "Phase: programmed minus due")),
+            ("response_us", tr("预定中断 → 回调入口", "Programmed to entry")),
+            ("service_us", tr("回调入口 → 恢复", "Entry to resume")),
+            ("total_us", tr("任务截止 → 恢复", "Deadline to resume")),
+        ]
+    fig = layout(data, title, note, 8.2)
+    for ax, (key, title) in zip(fig.subplots(2, 2).flat, panels):
+        ax.set_title(title, loc="left")
+        ax.set_xticks(range(len(keys)), labels)
+        if key != "scan_hits":
+            ax.set_ylabel(tr("虚拟 µs", "Virtual µs") if icount else "µs")
+        ax.axhline(0, color=MUTED, lw=0.7)
+        for j, (_, boots) in enumerate(data):
+            for k, case in enumerate(keys):
+                y = []
+                for b in boots:
+                    rows = [r for r in b[table] if (overlap_case(r) if overlap else r["background"]) == case]
+                    if key == "scan_hits":
+                        y.append(sum(int(r["scan_end_ns"]) > 0 for r in rows))
+                    else:
+                        y.append(median(timing(r)[key] for r in rows))
+                x = k + (j - (len(data) - 1) / 2) * 0.36
+                ax.scatter(x + np.linspace(-0.095, 0.095, len(y)), y, s=16, color=COLORS[j], alpha=0.58)
+                ax.hlines(median(y), x - 0.15, x + 0.15, color=COLORS[j], lw=2.5)
+                offset = (j - (len(data) - 1) / 2) * 10
+                ax.annotate(f"{median(y):g}", (x, max(y)), xytext=(offset, 6), textcoords="offset points",
+                            ha="center", color=COLORS[j], fontsize=9)
+        low, high = ax.get_ylim()
+        ax.set_ylim(low, high + (high - low) * 0.14)
+    save(fig, out, table)
 
 
 def compare(data, out):
@@ -354,6 +483,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     if args.candidate:
         other, boots = collect(args.candidate)
+        require(base.get("clock") == other.get("clock"), "different QEMU clock modes")
         for key in ("suite", "quick", "rustc", "emulator"):
             require(base[key] == other[key], f"incompatible {key}")
         require(base["label"] != other["label"], "use distinct version labels")
@@ -372,6 +502,11 @@ def main():
     for key, plot in [("t1", t1), ("t3", t3), ("t4", t4)]:
         if runs[0][key]:
             plot(data, out)
+    if runs[0]["scan"]:
+        scan(data, out, base.get("clock") == "icount")
+    for table in ["latency", "overlap"]:
+        if runs[0][table]:
+            wakeups(data, out, table, base.get("clock") == "icount")
     print("Charts:", out)
 
 

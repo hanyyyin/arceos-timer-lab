@@ -4,6 +4,8 @@
 extern crate alloc;
 mod common;
 mod observe;
+mod overlap;
+mod scan;
 mod t0;
 mod t1;
 mod t3;
@@ -34,6 +36,12 @@ fn main() {
     }
     if matches!(suite, "all" | "t4") {
         t4::run();
+    }
+    if matches!(suite, "all" | "scan") {
+        scan::run();
+    }
+    if suite == "overlap" {
+        overlap::run();
     }
     println!("LAB,done");
 }

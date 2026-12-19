@@ -4,6 +4,7 @@ import csv
 import json
 from statistics import median
 
+TIMES = "deadline_ns programmed_ns entry_ns ready_ns end_ns resume_ns"
 FIELDS = {
     "config": "suite quick cpus hz stack_bytes",
     "t0": "case wakes result",
@@ -11,8 +12,11 @@ FIELDS = {
     "request": "case completed request elapsed_ns early heap stale",
     "t3": "background due_ns resume_ns",
     "tick": "background relative_ns stale_pops check_ns irq_ns probe",
+    "latency": f"background {TIMES}",
+    "overlap": f"live mode sample calls {TIMES} scan_start_ns scan_end_ns",
     "t4": "case helper_ns",
     "task": "case id exit_ns deadline_ns drop_ns free_ns stack_bytes",
+    "scan": "live requests elapsed_ns stale",
 }
 CASES = [
     "pace_100",
@@ -54,9 +58,12 @@ def parse(path, meta):
         ],
         "unexpected guest configuration",
     )
+    extended = meta.get("format", 1) >= 2
+    checks = [("timeout", "1", "PASS"), ("notify", "1", "PASS"), ("rearm", "2", "PASS")]
+    if extended:
+        checks.append(("condition", "3", "PASS"))
     require(
-        [(r["case"], r["wakes"], r["result"]) for r in tables["t0"]]
-        == [("timeout", "1", "PASS"), ("notify", "1", "PASS"), ("rearm", "2", "PASS")],
+        [(r["case"], r["wakes"], r["result"]) for r in tables["t0"]] == checks,
         "T0 failed or missing",
     )
     expected = CASES if suite in ("t1", "all") else []
@@ -84,6 +91,31 @@ def parse(path, meta):
         )
     expected = ["0", "256", "2048"] if suite in ("all", "t3") else []
     require([r["background"] for r in tables["t3"]] == expected, "incomplete T3")
+    timed = expected if meta.get("format", 1) >= 3 else []
+    require([r["background"] for r in tables["latency"]] == timed, "missing T3 timing")
+    for row in tables["latency"] + tables["overlap"]:
+        due, programmed, entry, ready, end, resume = (int(row[k]) for k in TIMES.split())
+        # A late interrupt may handle a task whose deadline was AFTER its programmed time.
+        require(
+            0 < programmed <= entry <= ready <= end <= resume and 0 < due <= ready,
+            "inconsistent wake timestamps",
+        )
+    overlap = tables["overlap"]
+    keys = [(int(r["live"]), r["mode"], int(r["sample"])) for r in overlap]
+    groups = [(n, mode, i) for n in (0, 1024) for mode in ("cancel", "yield") for i in range(8)]
+    require(sorted(keys) == (groups if suite == "overlap" else []), "missing overlap sample")
+    for r in overlap:
+        start, end = int(r["scan_start_ns"]), int(r["scan_end_ns"])
+        active = r["mode"] == "cancel"
+        require(
+            r["programmed_ns"] == r["deadline_ns"]
+            and int(r["calls"]) >= int(active) and (active or int(r["calls"]) == 0)
+            and (
+                start == end == 0
+                or (active and 0 < start <= int(r["deadline_ns"]) < end <= int(r["entry_ns"]))
+            ),
+            "invalid overlap",
+        )
     for probe in tables["t3"]:
         n = probe["background"]
         ticks = [r for r in tables["tick"] if r["background"] == n]
@@ -94,6 +126,15 @@ def parse(path, meta):
             and sum(int(r["stale_pops"]) for r in ticks) <= int(n)
             and all(0 <= int(r["check_ns"]) <= int(r["irq_ns"]) for r in ticks),
             f"invalid IRQ window: {n}",
+        )
+    for row, probe in zip(tables["latency"], tables["t3"]):
+        tick = next(t for t in tables["tick"] if t["background"] == row["background"] and t["probe"] == "1")
+        base = int(row["deadline_ns"]) - int(probe["due_ns"])
+        require(
+            int(row["entry_ns"]) == base + int(tick["relative_ns"])
+            and int(row["end_ns"]) - int(row["entry_ns"]) == int(tick["irq_ns"])
+            and int(row["resume_ns"]) == base + int(probe["resume_ns"]),
+            "wrong T3 wake IRQ",
         )
     expected = ["plain", "timed"] if suite in ("all", "t4") else []
     require([r["case"] for r in tables["t4"]] == expected, "incomplete T4")
@@ -111,6 +152,15 @@ def parse(path, meta):
             ),
             f"invalid task lifetimes: {case}",
         )
+    expected = [0, 64, 256, 1024] if extended and suite in ("all", "scan") else []
+    require([int(r["live"]) for r in tables["scan"]] == expected, "incomplete scan test")
+    for row in tables["scan"]:
+        require(
+            int(row["requests"]) == 512
+            and int(row["elapsed_ns"]) > 0
+            and 0 <= int(row["stale"]) <= int(row["requests"]),
+            "invalid scan sample",
+        )
     return tables
 
 
@@ -118,8 +168,43 @@ def pending(tasks, field, ms):
     return [x for x in tasks if not x[field] or int(x[field]) > ms * 1_000_000]
 
 
+def timing(row):
+    """One wake, one clock domain. The phase of the servicing tick is signed."""
+    due, programmed, entry, ready, end, resume = (int(row[k]) for k in TIMES.split())
+    return {
+        "phase_us": (programmed - due) / 1e3,
+        "response_us": (entry - programmed) / 1e3,
+        "wait_us": (entry - due) / 1e3,
+        "irq_to_ready_us": (ready - entry) / 1e3,
+        "ready_to_resume_us": (resume - ready) / 1e3,
+        "callback_us": (end - entry) / 1e3,
+        "after_irq_us": (resume - end) / 1e3,
+        "service_us": (resume - entry) / 1e3,
+        "total_us": (resume - due) / 1e3,
+    }
+
+
+def overlap_case(row):
+    return f'{row["live"]}_{row["mode"]}'
+
+
 def metrics(tables):
     """Return one value per metric per independent boot, in display units."""
+    for r in tables["latency"]:
+        for key, value in timing(r).items():
+            if key != "total_us":  # Already in T3 as wake_late_us.
+                yield "T3", r["background"], key, value
+    for case in sorted({overlap_case(r) for r in tables["overlap"]}):
+        rows = [r for r in tables["overlap"] if overlap_case(r) == case]
+        samples = [timing(r) for r in rows]
+        for key in samples[0]:
+            yield "Overlap", case, key, median(t[key] for t in samples)
+        yield "Overlap", case, "scan_hits", sum(int(r["scan_end_ns"]) != 0 for r in rows)
+        yield "Overlap", case, "calls", median(int(r["calls"]) for r in rows)
+    for r in tables["scan"]:
+        yield "Scan", r["live"], "mean_us", int(r["elapsed_ns"]) / int(r["requests"]) / 1e3
+        yield "Scan", r["live"], "elapsed_ms", int(r["elapsed_ns"]) / 1e6
+        yield "Scan", r["live"], "stale", int(r["stale"])
     for r in tables["t1"]:
         yield "T1", r["case"], "peak_stale", int(r["peak_stale"])
         yield "T1", r["case"], "elapsed_ms", int(r["elapsed_ns"]) / 1e6
@@ -146,7 +231,7 @@ def metrics(tables):
 
 def write_csv(path, header, rows):
     with path.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
+        writer = csv.writer(f, lineterminator="\n")
         writer.writerow(header)
         writer.writerows(rows)
 

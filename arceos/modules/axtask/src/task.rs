@@ -61,7 +61,7 @@ pub struct TaskInner {
 
     /// A ticket ID used to identify the timer event.
     /// Set by `set_timer_ticket()` when creating a timer event in `set_alarm_wakeup()`,
-    /// expired by setting it as zero in `timer_ticket_expired()`, which is called by `cancel_events()`.
+    /// cleared by `timer_ticket_expired()` when a timed wait finishes.
     #[cfg(feature = "irq")]
     timer_ticket_id: AtomicU64,
 

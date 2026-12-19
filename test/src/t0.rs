@@ -1,6 +1,8 @@
 use crate::{common::*, observe};
 use alloc::sync::Arc;
 use axstd::println;
+use core::sync::atomic::Ordering;
+use core::time::Duration;
 
 pub fn run() {
     for (case, early, repeat) in [
@@ -46,4 +48,45 @@ pub fn run() {
         release(&slot);
         println!("LAB,t0,{case},{wakes},PASS");
     }
+    condition_wait();
+}
+
+fn condition_wait() {
+    observe::begin();
+    let slot = Arc::new(Slot::new());
+    let child = slot.clone();
+    worker(move || {
+        let timeout = Duration::from_millis(200);
+        assert!(
+            !child
+                .queue
+                .wait_timeout_until(timeout, || { child.round.load(Ordering::Acquire) == 2 })
+        );
+        assert!(wall() < observe::with(|s| s.workers[0].deadline));
+        assert!(child.queue.wait_timeout_until(timeout, || false));
+        assert!(wall() >= observe::with(|s| s.workers[0].deadline));
+        child.gate.wait();
+    });
+    await_condition(|| !slot.queue.is_empty());
+    let deadline = observe::with(|s| s.workers[0].deadline);
+    for round in 1..=2 {
+        slot.round.store(round, Ordering::Release);
+        slot.notify(round);
+        if round == 1 {
+            // The first notification must leave the original alarm armed.
+            await_condition(|| !slot.queue.is_empty());
+            observe::with(|s| {
+                assert_eq!(s.workers[0].deadline, deadline);
+                assert_eq!(s.counts.heap, 1);
+                assert_eq!(s.counts.stale(), 0);
+            });
+        }
+    }
+    await_condition(|| !slot.gate.is_empty());
+    let trace = observe::finish();
+    let wakes = trace.workers[0].wakes;
+    assert_eq!(wakes, 3);
+    assert_eq!(trace.counts.heap, 0);
+    release(&slot);
+    println!("LAB,t0,condition,{wakes},PASS");
 }

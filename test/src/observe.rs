@@ -1,5 +1,5 @@
 //! Single-core observer. Task handles must never escape into these records.
-use crate::common::{TICK, mono};
+use crate::common::{TICK, mono, wall};
 use alloc::vec::Vec;
 use axtask::timer_probe::Event;
 use kspin::SpinNoIrq;
@@ -38,12 +38,23 @@ pub struct TickSample {
     pub probe: bool,
 }
 
+#[derive(Clone, Copy)]
+pub struct Wake {
+    pub programmed: u64,
+    pub entry: u64,
+    pub ready: u64,
+    pub end: u64,
+}
+
 #[derive(Default)]
 pub struct Trace {
     pub workers: Vec<Worker>,
     pub counts: Counts,
     pub ticks: Vec<TickSample>,
     pub checkpoint: u64,
+    pub armed: u64,
+    pub wake: Option<Wake>,
+    pub scan: Option<(u64, u64)>,
     pub helper: u64,
     pub helper_exit: u64,
     pub target: u64,
@@ -51,7 +62,7 @@ pub struct Trace {
     pub resumed: bool,
     stale_pops: usize,
     check_ns: u64,
-    ready: bool,
+    ready: u64,
 }
 
 static STATE: SpinNoIrq<Option<Trace>> = SpinNoIrq::new(None);
@@ -126,14 +137,31 @@ pub fn record(event: Event) {
         }
         Ready(id) => {
             if id == s.probe_id {
-                s.ready = true;
+                s.ready = wall();
             }
             if let Some(w) = s.workers.iter_mut().find(|w| w.id == id) {
                 w.wakes += 1;
             }
         }
         Checked(ns) => s.check_ns = ns,
-        Tick { wall, elapsed } => {
+        Scan { start, end } => s.scan = Some((start, end)),
+        Tick {
+            wall,
+            next,
+            elapsed,
+        } => {
+            // The preceding tick programmed this interrupt. Include ticks outside
+            // the display window so that the first captured sample is valid.
+            if s.ready != 0 {
+                assert!(s.armed != 0 && s.wake.is_none());
+                s.wake = Some(Wake {
+                    programmed: s.armed,
+                    entry: wall,
+                    ready: s.ready,
+                    end: wall + elapsed,
+                });
+            }
+            s.armed = next;
             s.checkpoint = wall;
             if s.target != 0
                 && wall >= s.target - TICK
@@ -145,10 +173,10 @@ pub fn record(event: Event) {
                     stale: s.stale_pops,
                     check_ns: s.check_ns,
                     irq_ns: elapsed,
-                    probe: s.ready,
+                    probe: s.ready != 0,
                 });
             }
-            s.ready = false;
+            s.ready = 0;
             s.stale_pops = 0;
         }
         Exit(id) => {

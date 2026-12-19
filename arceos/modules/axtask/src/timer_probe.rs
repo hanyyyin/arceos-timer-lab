@@ -1,6 +1,7 @@
 //! Optional observation points for the external timer workload.
 //! The observer may run with interrupts disabled. Never block, allocate or print.
 
+use core::sync::atomic::{AtomicU64, Ordering};
 use lazyinit::LazyInit;
 
 /// Numeric identities only, so tracing cannot keep tasks or stacks alive.
@@ -48,13 +49,35 @@ pub enum Event {
     },
     /// Time spent checking timer events during this tick, in nanoseconds.
     Checked(u64),
+    /// A local cancellation scan spanned the selected timer deadline.
+    Scan {
+        /// Wall clock before entering TimerList::cancel, in nanoseconds.
+        start: u64,
+        /// Wall clock just after TimerList::cancel, in nanoseconds.
+        end: u64,
+    },
     /// Timing of the timer interrupt callback.
     Tick {
         /// Wall-clock time at callback entry in nanoseconds.
         wall: u64,
+        /// Deadline programmed for the NEXT interrupt, on the same clock as wall.
+        next: u64,
         /// Monotonic time spent updating the timer and processing the tick, in nanoseconds.
         elapsed: u64,
     },
+}
+
+static WATCH: AtomicU64 = AtomicU64::new(0);
+
+/// Select a wall-clock deadline to check for scan overlap in the single-core test.
+/// Zero disables scan timing.
+pub fn watch_scan(deadline: u64) {
+    WATCH.store(deadline, Ordering::Relaxed);
+}
+
+/// Read the selected deadline without calling the observer on every scan.
+pub fn scan_deadline() -> u64 {
+    WATCH.load(Ordering::Relaxed)
 }
 
 static OBSERVER: LazyInit<fn(Event)> = LazyInit::new();

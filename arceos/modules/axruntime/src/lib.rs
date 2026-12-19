@@ -246,7 +246,7 @@ fn init_interrupt() {
     #[percpu::def_percpu]
     static NEXT_DEADLINE: u64 = 0;
 
-    fn update_timer() {
+    fn update_timer() -> u64 {
         let now_ns = axhal::time::monotonic_time_nanos();
         // Safety: we have disabled preemption in IRQ handler.
         let mut deadline = unsafe { NEXT_DEADLINE.read_current_raw() };
@@ -255,19 +255,21 @@ fn init_interrupt() {
         }
         unsafe { NEXT_DEADLINE.write_current_raw(deadline + PERIODIC_INTERVAL_NANOS) };
         axhal::time::set_oneshot_timer(deadline);
+        deadline
     }
 
     axhal::irq::register(axconfig::devices::TIMER_IRQ, || {
         #[cfg(feature = "timer-probe")]
         let start = axhal::time::monotonic_time_nanos();
         #[cfg(feature = "timer-probe")]
-        let wall = axhal::time::wall_time_nanos();
-        update_timer();
+        let offset = axhal::time::epochoffset_nanos();
+        let _next = update_timer();
         #[cfg(feature = "multitask")]
         axtask::on_timer_tick();
         #[cfg(feature = "timer-probe")]
         axtask::timer_probe::emit(axtask::timer_probe::Event::Tick {
-            wall,
+            wall: start + offset,
+            next: _next + offset,
             elapsed: axhal::time::monotonic_time_nanos() - start,
         });
     });

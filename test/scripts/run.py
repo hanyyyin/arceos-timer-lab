@@ -14,16 +14,17 @@ from pathlib import Path
 from records import collect, parse
 
 APP = Path(__file__).resolve().parents[1]
-OS = APP.parent / "arceos"
-TARGET = APP / "target"
-IMAGE = APP / "test_riscv64-qemu-virt.bin"
+IMAGE = "test_riscv64-qemu-virt.bin"
 
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build(out, suite, quick):
+def build(out, suite, quick, icount=False, app=APP):
+    os_root = app.parent / "arceos"
+    target = app / "target"
+    binary = app / IMAGE
     env = os.environ.copy()
     # GUI terminals on macOS often lack the rustup path and cargo-installed tools.
     env["PATH"] = os.pathsep.join(
@@ -34,31 +35,31 @@ def build(out, suite, quick):
             "/opt/homebrew/bin",
         ]
     )
-    channel = re.search(r'channel = "([^"]+)"', (OS / "rust-toolchain.toml").read_text())[1]
+    channel = re.search(r'channel = "([^"]+)"', (os_root / "rust-toolchain.toml").read_text())[1]
     env.update(RUSTUP_TOOLCHAIN=channel, TIMER_SUITE=suite, TIMER_QUICK=str(int(quick)))
     make = shutil.which("gmake", path=env["PATH"]) or "make"
-    config = TARGET / ".axconfig.toml"
-    TARGET.mkdir(exist_ok=True)
+    config = target / ".axconfig.toml"
+    target.mkdir(exist_ok=True)
     cmd = [
         make,
         "-C",
-        str(OS),
-        f"A={APP}",
+        str(os_root),
+        f"A={app}",
         "ARCH=riscv64",
         "SMP=1",
         "MEM=128M",
         "ACCEL=n",
         "MODE=release",
         "LOG=warn",
-        f"TARGET_DIR={TARGET}",
+        f"TARGET_DIR={target}",
         f"OUT_CONFIG={config}",
         "build",
     ]
     with (out / "build.log").open("wb") as log:
         subprocess.run(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
     shutil.copyfile(config, out / "config.toml")
-    image = out / IMAGE.name
-    shutil.copyfile(IMAGE, image)
+    image = out / IMAGE
+    shutil.copyfile(binary, image)
     qemu = shutil.which("qemu-system-riscv64", path=env["PATH"])
     if not qemu:
         raise RuntimeError("Missing qemu-system-riscv64")
@@ -77,11 +78,14 @@ def build(out, suite, quick):
         "-nographic",
         "-no-reboot",
     ]
-    files = [APP / "Cargo.lock", APP / "Cargo.toml", *sorted((APP / "src").glob("*.rs"))]
+    if icount:
+        args.extend(["-icount", "shift=0,sleep=off"])
+    files = [app / "Cargo.lock", app / "Cargo.toml", *sorted((app / "src").glob("*.rs"))]
     for module in ["axtask", "axruntime"]:
-        root = OS / "modules" / module
+        root = os_root / "modules" / module
         files += [root / "Cargo.toml", *sorted((root / "src").glob("*.rs"))]
     return args, {
+        "format": 3,
         "suite": suite,
         "quick": quick,
         "build": cmd,
@@ -89,19 +93,22 @@ def build(out, suite, quick):
         "rustc": subprocess.check_output(["rustc", "--version"], env=env, text=True).strip(),
         "emulator": subprocess.check_output([qemu, "--version"], text=True).splitlines()[0],
         "image_sha256": digest(image),
-        "sources": {str(p.relative_to(APP.parent)): digest(p) for p in files},
+        "sources": {str(p.relative_to(app.parent)): digest(p) for p in files},
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", choices=["all", "t0", "t1", "t3", "t4"], default="all")
-    parser.add_argument("--label", default="baseline", help="build label, e.g. baseline or optimized")
+    parser.add_argument("--suite", choices=["all", "t0", "t1", "t3", "t4", "scan", "overlap"], default="all")
+    parser.add_argument("--label", default="current", help="output label, e.g. lazy or eager")
     parser.add_argument("--runs", type=int, help="independent boots (default 3, quick 1)")
     parser.add_argument("--quick", action="store_true", help="32 rather than 256 T1 requests")
     parser.add_argument("--no-plot", action="store_true", help="standard library only")
+    parser.add_argument("--icount", action="store_true", help="use QEMU instruction time for scan or overlap")
     parser.add_argument("--timeout", type=int, default=240, help="seconds per boot")
     opt = parser.parse_args()
+    if opt.icount and opt.suite not in ("scan", "overlap"):
+        parser.error("--icount requires --suite scan or overlap")
     runs = opt.runs if opt.runs is not None else (1 if opt.quick else 3)
     if runs < 1 or opt.timeout < 1 or not re.fullmatch(r"[\w-]+", opt.label):
         parser.error("positive --runs/--timeout and a simple --label required")
@@ -109,7 +116,9 @@ def main():
     out = APP / "results" / opt.label / (stamp + ("-quick" if opt.quick else ""))
     out.mkdir(parents=True)
     print("Output:", out, flush=True)
-    command, meta = build(out, opt.suite, opt.quick)
+    command, meta = build(out, opt.suite, opt.quick, opt.icount)
+    if opt.icount:
+        meta["clock"] = "icount"
     meta.update(label=opt.label, runs=runs)
     (out / "manifest.json").write_text(json.dumps(meta, indent=2) + "\n")
     for run in range(1, runs + 1):

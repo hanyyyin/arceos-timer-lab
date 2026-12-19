@@ -50,27 +50,11 @@ impl WaitQueue {
         }
     }
 
-    /// Cancel events by removing the task from the wait queue.
-    /// If `from_timer_list` is true, try to remove the task from the timer list.
-    fn cancel_events(&self, curr: CurrentTask, _from_timer_list: bool) {
-        // A task can be wake up only one events (timer or `notify()`), remove
-        // the event from another queue.
+    /// A timeout leaves the task in the wait queue. A notification already removed it.
+    fn remove_waiter(&self, curr: &CurrentTask) {
         if curr.in_wait_queue() {
-            // wake up by timer (timeout).
             self.queue.lock().retain(|t| !curr.ptr_eq(t));
             curr.set_in_wait_queue(false);
-        }
-
-        // Try to cancel a timer event from timer lists.
-        // Just mark task's current timer ticket ID as expired.
-        #[cfg(feature = "irq")]
-        if _from_timer_list {
-            curr.timer_ticket_expired();
-            // Note:
-            //  this task is still not removed from timer list of target CPU,
-            //  which may cause some redundant timer events because it still needs to
-            //  go through the process of expiring an event from the timer list and invoking the callback.
-            //  (it can be considered a lazy-removal strategy, it will be ignored when it is about to take effect.)
         }
     }
 
@@ -78,7 +62,7 @@ impl WaitQueue {
     /// notifies it.
     pub fn wait(&self) {
         current_run_queue::<NoPreemptIrqSave>().blocked_resched(self.queue.lock());
-        self.cancel_events(crate::current(), false);
+        self.remove_waiter(&crate::current());
     }
 
     /// Blocks the current task and put it into the wait queue, until the given
@@ -100,7 +84,7 @@ impl WaitQueue {
             rq.blocked_resched(wq);
             // Preemption may occur here.
         }
-        self.cancel_events(curr, false);
+        self.remove_waiter(&curr);
     }
 
     /// Blocks the current task and put it into the wait queue, until other tasks
@@ -115,14 +99,14 @@ impl WaitQueue {
             curr.id_name(),
             deadline
         );
-        crate::timers::set_alarm_wakeup(deadline, curr.clone());
+        let alarm = crate::timers::set_alarm_wakeup(deadline, curr.clone());
 
         rq.blocked_resched(self.queue.lock());
 
         let timeout = curr.in_wait_queue(); // still in the wait queue, must have timed out
 
-        // Always try to remove the task from the timer list.
-        self.cancel_events(curr, true);
+        self.remove_waiter(&curr);
+        alarm.finish(&curr, timeout);
         timeout
     }
 
@@ -143,7 +127,10 @@ impl WaitQueue {
             curr.id_name(),
             deadline
         );
-        crate::timers::set_alarm_wakeup(deadline, curr.clone());
+        let alarm = {
+            let _guard = NoPreemptIrqSave::new();
+            crate::timers::set_alarm_wakeup(deadline, curr.clone())
+        };
 
         let mut timeout = true;
         loop {
@@ -160,8 +147,9 @@ impl WaitQueue {
             rq.blocked_resched(wq);
             // Preemption may occur here.
         }
-        // Always try to remove the task from the timer list.
-        self.cancel_events(curr, true);
+        // A notification can be followed by another wait on the same alarm.
+        self.remove_waiter(&curr);
+        alarm.finish(&curr, timeout);
         timeout
     }
 

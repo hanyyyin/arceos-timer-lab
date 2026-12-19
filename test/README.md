@@ -2,6 +2,15 @@
 
 本目录是独立的 ArceOS 应用。场景和对照见[测试设计](../docs/测试设计.md)。下列命令在仓库根目录执行。
 
+## 持续集成
+
+每次 push 和 PR 都会运行两组检查。
+
+- [Timer lab CI](../.github/workflows/timer.yml) 检查两个 Rust 工作区的格式，编译 RISC-V HelloWorld，再用 `python3 test/scripts/run.py --quick --no-plot` 在 QEMU 中验证 T0、T1、T3 和 T4。快速测试只检查断言和数据完整性，正式性能对照仍需单独采集。
+- [Test CI](../.github/workflows/test.yml) 在 Linux 上运行 ArceOS 单元测试。测试使用仓库内的 `arceos/modules/axfs/resources/fat16.img`。
+
+在 GitHub Actions 中手动运行 Test CI 可追加五架构应用测试。多架构构建和文档发布分别从 Build CI 和 Build & Deploy docs 手动启动。默认分支的文档任务会更新 `gh-pages`。
+
 ## 运行
 
 需要仓库指定的 Rust nightly、RISC-V 裸机目标、GNU Make、ArceOS 构建工具和 `qemu-system-riscv64`。采集与生成 CSV 只用 Python 标准库。绘图环境首次安装可执行

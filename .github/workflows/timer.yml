@@ -1,0 +1,34 @@
+name: Timer lab CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  riscv64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check formatting with the ArceOS toolchain
+        working-directory: arceos
+        run: |
+          rustc --version
+          cargo fmt --all -- --check
+          cargo fmt --manifest-path ../test/Cargo.toml --all -- --check
+      - uses: ./.github/actions/arceos-tools
+      - name: Build RISC-V HelloWorld
+        working-directory: arceos
+        run: make ARCH=riscv64 A=examples/helloworld
+      - name: Install RISC-V QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-misc opensbi ipxe-qemu
+          qemu-system-riscv64 --version
+      - name: Run timer checks in QEMU (T0, T1, T3, T4)
+        run: |
+          python3 test/scripts/run.py --quick --no-plot || {
+            tail -n 100 test/results/*/*/*.log
+            exit 1
+          }

@@ -1,0 +1,18 @@
+name: ArceOS build tools
+description: Cache Cargo dependencies and build the host tools with stable Rust
+runs:
+  using: composite
+  steps:
+    - uses: Swatinem/rust-cache@v2
+      with:
+        shared-key: arceos-tools
+        workspaces: |
+          arceos
+          test
+        cache-targets: false
+    # cargo-axplat's locked dependencies require a newer compiler than the kernel.
+    - name: Install host tools
+      shell: bash
+      run: |
+        rustup toolchain install stable --profile minimal --no-self-update
+        cargo +stable install --locked cargo-axplat@0.4.10 axconfig-gen@0.2.1 cargo-binutils@0.4.0

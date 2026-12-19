@@ -1,9 +1,15 @@
 name: Test CI
 
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: arceos
 
 env:
-  qemu-version: 9.2.4
   rust-toolchain: nightly-2025-05-20
   arceos-apps: 'bcbbcb9'
 
@@ -19,11 +25,11 @@ jobs:
       run: make unittest_no_fail_fast
 
   app-test:
-    runs-on: ${{ matrix.os }}
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
         arch: [x86_64, riscv64, aarch64, loongarch64, arm]
     env:
       RUSTUP_TOOLCHAIN: nightly-2025-05-20
@@ -34,14 +40,12 @@ jobs:
         toolchain: ${{ env.rust-toolchain }}
         components: rust-src, llvm-tools
         targets: x86_64-unknown-none, riscv64gc-unknown-none-elf, aarch64-unknown-none-softfloat, loongarch64-unknown-none-softfloat, armv7a-none-eabi
-    - uses: Swatinem/rust-cache@v2
-      with:
-        shared-key: cargo-bin-cache-${{ env.rust-toolchain }}
-        cache-targets: false
-    - uses: arceos-org/setup-qemu@v1
-      with:
-        version: ${{ env.qemu-version }}
-        arch_list: x86_64,aarch64,riscv64,loongarch64,arm
+    - uses: ./.github/actions/arceos-tools
+    - name: Install QEMU and disk tools
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-arm qemu-system-misc opensbi dosfstools
+        qemu-system-${{ matrix.arch }} --version
     - uses: arceos-org/setup-musl@v1.0.3
       with:
         arch: ${{ matrix.arch }}

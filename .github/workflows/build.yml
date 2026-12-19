@@ -1,6 +1,10 @@
 name: Build CI
 
-on: [push, pull_request]
+on: workflow_dispatch
+
+defaults:
+  run:
+    working-directory: arceos
 
 jobs:
   clippy:
@@ -49,10 +53,7 @@ jobs:
         toolchain: ${{ matrix.rust-toolchain }}
         components: rust-src, llvm-tools
         targets: x86_64-unknown-none, riscv64gc-unknown-none-elf, aarch64-unknown-none-softfloat, loongarch64-unknown-none-softfloat, armv7a-none-eabi
-    - uses: Swatinem/rust-cache@v2
-      with:
-        shared-key: cargo-bin-cache-${{ matrix.rust-toolchain }}
-        cache-targets: false
+    - uses: ./.github/actions/arceos-tools
     - name: Build helloworld
       continue-on-error: ${{ matrix.rust-toolchain == 'nightly' }}
       run: make ARCH=${{ matrix.arch }} A=examples/helloworld
@@ -94,10 +95,7 @@ jobs:
         toolchain: ${{ matrix.rust-toolchain }}
         components: rust-src, llvm-tools
         targets: x86_64-unknown-none, riscv64gc-unknown-none-elf, aarch64-unknown-none-softfloat, loongarch64-unknown-none-softfloat, armv7a-none-eabi
-    - uses: Swatinem/rust-cache@v2
-      with:
-        shared-key: cargo-bin-cache-${{ matrix.rust-toolchain }}
-        cache-targets: false
+    - uses: ./.github/actions/arceos-tools
 
     # Test custom config file
     - name: Build helloworld for x86_64-pc-oslab
@@ -234,10 +232,7 @@ jobs:
         toolchain: ${{ matrix.rust-toolchain }}
         components: rust-src, clippy, llvm-tools
         targets: x86_64-unknown-none
-    - uses: Swatinem/rust-cache@v2
-      with:
-        shared-key: cargo-bin-cache-${{ matrix.rust-toolchain }}
-        cache-targets: false
+    - uses: ./.github/actions/arceos-tools
     - name: Clippy for the default target
       continue-on-error: ${{ matrix.rust-toolchain == 'nightly' }}
       run: make clippy

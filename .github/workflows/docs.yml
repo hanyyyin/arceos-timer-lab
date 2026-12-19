@@ -1,6 +1,10 @@
 name: Build & Deploy docs
 
-on: [push, pull_request]
+on: workflow_dispatch
+
+defaults:
+  run:
+    working-directory: arceos
 
 env:
   rust-toolchain: nightly-2025-05-20
@@ -29,4 +33,4 @@ jobs:
       with:
         single-commit: true
         branch: gh-pages
-        folder: target/doc
+        folder: arceos/target/doc

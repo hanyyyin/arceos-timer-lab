@@ -1,8 +1,10 @@
 /target
+/arceos/target/
 /.vscode
 .DS_Store
 *.asm
 *.img
+!/arceos/modules/axfs/resources/fat16.img
 *.o
 *.elf
 *.bin
@@ -10,4 +12,5 @@ qemu.log
 rusty-tags.vi
 /.project*
 /.axconfig.*
+/arceos/.axconfig.*
 /crates

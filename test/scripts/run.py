@@ -27,9 +27,10 @@ def build(out, suite, quick, icount=False, app=APP):
     binary = app / IMAGE
     env = os.environ.copy()
     # GUI terminals on macOS often lack the rustup path and cargo-installed tools.
+    cargo_root = env.get("CARGO_INSTALL_ROOT") or env.get("CARGO_HOME") or Path.home() / ".cargo"
     env["PATH"] = os.pathsep.join(
         [
-            str(Path.home() / ".cargo/bin"),
+            str(Path(cargo_root) / "bin"),
             env["PATH"],
             "/opt/homebrew/opt/rustup/bin",
             "/opt/homebrew/bin",
@@ -85,7 +86,7 @@ def build(out, suite, quick, icount=False, app=APP):
         root = os_root / "modules" / module
         files += [root / "Cargo.toml", *sorted((root / "src").glob("*.rs"))]
     return args, {
-        "format": 3,
+        "format": 4,
         "suite": suite,
         "quick": quick,
         "build": cmd,

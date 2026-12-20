@@ -1,8 +1,9 @@
+use alloc::collections::BTreeMap;
 use core::sync::atomic::{AtomicU64, Ordering};
 
 use kernel_guard::{NoOp, NoPreemptIrqSave};
 use lazyinit::LazyInit;
-use timer_list::{TimeValue, TimerEvent, TimerList};
+use timer_list::{TimeValue, TimerEvent};
 
 use axhal::time::wall_time;
 
@@ -12,8 +13,12 @@ use crate::{AxTaskRef, CurrentTask, select_run_queue};
 
 static TIMER_TICKET_ID: AtomicU64 = AtomicU64::new(1);
 
+// Sort by deadline first. Distinct tickets let equal deadlines coexist and
+// let the waiter remove its own entry without searching through other tasks.
+type TimerKey = (TimeValue, u64);
+
 percpu_static! {
-    TIMER_LIST: LazyInit<TimerList<TaskWakeupEvent>> = LazyInit::new(),
+    TIMER_LIST: LazyInit<BTreeMap<TimerKey, AxTaskRef>> = LazyInit::new(),
 }
 
 struct TaskWakeupEvent {
@@ -23,7 +28,7 @@ struct TaskWakeupEvent {
 
 /// Identity of one timed wait. Kept on the waiter's stack, without a task reference.
 pub(super) struct Alarm {
-    ticket_id: u64,
+    key: TimerKey,
     #[cfg(feature = "smp")]
     cpu_id: usize,
 }
@@ -51,18 +56,15 @@ impl Alarm {
             let watch = crate::timer_probe::scan_deadline();
             #[cfg(feature = "timer-probe")]
             let start = (watch != 0).then(axhal::time::wall_time_nanos);
-            list.cancel(|event| {
-                if event.ticket_id != self.ticket_id {
-                    return false;
-                }
-                // Report only actual removals, while the ticket is still live.
+            // A notification and expiry can race. If already popped, there is
+            // no reference to release or removal to report a second time.
+            if let Some(_task) = list.remove(&self.key) {
                 #[cfg(feature = "timer-probe")]
                 emit(Event::Remove {
-                    id: event.task.id().as_u64(),
-                    ticket: event.ticket_id,
+                    id: _task.id().as_u64(),
+                    ticket: self.key.1,
                 });
-                true
-            });
+            }
             #[cfg(feature = "timer-probe")]
             if let Some(start) = start {
                 let end = axhal::time::wall_time_nanos();
@@ -97,7 +99,9 @@ pub(super) fn set_alarm_wakeup(deadline: TimeValue, task: AxTaskRef) -> Alarm {
         task.set_timer_ticket(ticket_id);
         #[cfg(feature = "timer-probe")]
         let id = task.id().as_u64();
-        timer_list.set(deadline, TaskWakeupEvent { ticket_id, task });
+        let key = (deadline, ticket_id);
+        let previous = timer_list.insert(key, task);
+        debug_assert!(previous.is_none());
         #[cfg(feature = "timer-probe")]
         emit(Event::Insert {
             id,
@@ -105,7 +109,7 @@ pub(super) fn set_alarm_wakeup(deadline: TimeValue, task: AxTaskRef) -> Alarm {
             deadline: deadline.as_nanos() as u64,
         });
         Alarm {
-            ticket_id,
+            key,
             #[cfg(feature = "smp")]
             cpu_id: axhal::percpu::this_cpu_id(),
         }
@@ -115,26 +119,28 @@ pub(super) fn set_alarm_wakeup(deadline: TimeValue, task: AxTaskRef) -> Alarm {
 pub fn check_events() {
     loop {
         let now = wall_time();
-        let event = unsafe {
-            // Safety: IRQs are disabled at this time.
-            TIMER_LIST.current_ref_mut_raw()
-        }
-        .expire_one(now);
-        if let Some((_deadline, event)) = event {
-            #[cfg(feature = "timer-probe")]
-            emit(Event::Remove {
-                id: event.task.id().as_u64(),
-                ticket: event.ticket_id,
-            });
-            event.callback(now);
-        } else {
-            break;
-        }
+        let ((_, ticket_id), task) = {
+            // Safety: IRQs are disabled. Release the entry before the callback.
+            let list = unsafe { TIMER_LIST.current_ref_mut_raw() };
+            let Some(first) = list.first_entry() else {
+                break;
+            };
+            if first.key().0 > now {
+                break;
+            }
+            first.remove_entry()
+        };
+        #[cfg(feature = "timer-probe")]
+        emit(Event::Remove {
+            id: task.id().as_u64(),
+            ticket: ticket_id,
+        });
+        TaskWakeupEvent { ticket_id, task }.callback(now);
     }
 }
 
 pub fn init() {
     TIMER_LIST.with_current(|timer_list| {
-        timer_list.init_once(TimerList::new());
+        timer_list.init_once(BTreeMap::new());
     });
 }

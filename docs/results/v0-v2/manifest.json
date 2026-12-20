@@ -1,0 +1,99 @@
+{
+  "batch": "20261220-191040-8sBk0DLA",
+  "config_sha256": "bf58f1a207d69f68f6bc9fefa54d4d9720af5bb7e8290b6641cee1a3e3a08c34",
+  "emulator": "QEMU emulator version 11.1.2",
+  "groups": {
+    "all": {
+      "V0": "b76f09b822f96e687085e46fb16bb70bad552e1c8098e2090b90e477a67a226c",
+      "V2": "461936494797a2af37c367c6af2785d6f232524c66120e58153c5c02d964df40",
+      "pairs": 3
+    },
+    "overlap": {
+      "V0": "b2df42d8108092891b893ff213cc3157c66f93cc553c2ac6c98ba5c14da2687f",
+      "V2": "e075b9963915f9ea98f3a7ea1165582f21cce50c37ab22ad6c30043e06404f33",
+      "pairs": 20
+    },
+    "overlap-icount": {
+      "V0": "b2df42d8108092891b893ff213cc3157c66f93cc553c2ac6c98ba5c14da2687f",
+      "V2": "e075b9963915f9ea98f3a7ea1165582f21cce50c37ab22ad6c30043e06404f33",
+      "pairs": 3
+    },
+    "scan-icount": {
+      "V0": "80d19631f4187af2b46c8cc20bdec53747e7aaa55993c8a22f9bd0b3b47ebcbc",
+      "V2": "006de5591aee60fe9c5a1d4b2945de3fb381ffe62e3a330a6dfc4b63705abba5",
+      "pairs": 3
+    },
+    "t3": {
+      "V0": "3042acd05876710fb49926209d7d98bc223e99956ba6dfe3f01d7767c175cd44",
+      "V2": "8107130d1cf8287f4129b89ca3362a3e8f974dad95b3747b489e5601b16eff04",
+      "pairs": 20
+    }
+  },
+  "order": "V0 first on odd boots",
+  "pair": "v0-v2",
+  "quick": false,
+  "rustc": "rustc 1.89.0-nightly (60dabef95 2025-05-19)",
+  "sources": {
+    "V0": {
+      "arceos/modules/axruntime/Cargo.toml": "35d95f3f3501827a2f267730bd654ffc4fbf2966d8314de6fa1d4889b78c8ab8",
+      "arceos/modules/axruntime/src/lang_items.rs": "563b80d6bdb39bf3e4d0c9f1ff4ac8114b49218732b7c219f8c00ad69a69a5a8",
+      "arceos/modules/axruntime/src/lib.rs": "e591ceaca6edaeedc8c4dca5c4de529e5b520b54a7d7f06e05b18548bfce1322",
+      "arceos/modules/axruntime/src/mp.rs": "20ddb2033ed352cc7d8e4fb783ab8a3db85fc0355f2d69a0b32897ccd8b1d7df",
+      "arceos/modules/axtask/Cargo.toml": "1ffb0ba69440b80314b870c564ade94ab4b2215a97508931d37d647c77de2f53",
+      "arceos/modules/axtask/src/api.rs": "91b8d21d15be0932f106f14e4464014a876a8c50ac6e3c9c308fe481defaa54c",
+      "arceos/modules/axtask/src/api_s.rs": "64a4dde0b0a68c5db0053b08b50caf67660740d9e90bd068158b9834cc0cbc29",
+      "arceos/modules/axtask/src/lib.rs": "5da96116a4f0d17153d03b75cd4aeec06847f5afacefe834866909c86feef4cb",
+      "arceos/modules/axtask/src/run_queue.rs": "aaee01b363305adadba3ac0bd2f29501cb132ffa0cbdc6ce632ec6bd32f16657",
+      "arceos/modules/axtask/src/task.rs": "32b72d1ef214d65a0ab45dd58e1a267b5663c8164463035e2f13a1c5aeca6b74",
+      "arceos/modules/axtask/src/task_ext.rs": "49e225439b5b94247cd4293caa2974589e77b026de58a9225aee9cde76cbbab1",
+      "arceos/modules/axtask/src/tests.rs": "645fb6aa9dc8431362783d2f540669eab3ea398c52b8acfe899d77ccc4400ddb",
+      "arceos/modules/axtask/src/timer_probe.rs": "0f067dabbd8d60e3c585e4764df499cb6d31cf08f84d65d041d3ae81b3dfe9f9",
+      "arceos/modules/axtask/src/timers.rs": "77d8149b714f59ca5e07d9cc8faade5399d13aaaa1775cbdcc617d36ea822078",
+      "arceos/modules/axtask/src/wait_queue.rs": "acbbc2759ecf1b6765c877268529139c6bcaf2307d1c89d75c9f491e42f2fc7a",
+      "test/Cargo.lock": "bc068257ac7b3f2aeffac11ff02997a14a2dbb193ecb0ce598c446abefe7e269",
+      "test/Cargo.toml": "4a65e84f06c199ec227a4cfd2d43f32ec307af49a926e128ae2caaa98c26c642",
+      "test/src/common.rs": "ae8d2e5a10092595c8116ac353e50e296854095e3792434171bdadcdcde3acb0",
+      "test/src/main.rs": "f7b3f5119d2530d6ab75d8e86db30b8c2e4425b53ef7e05bce132269e42f263f",
+      "test/src/observe.rs": "c3db2d748c918bddd89a4345054a819369b56c6953870fb50fae935f63c2210d",
+      "test/src/overlap.rs": "27f2b54945083a5b2b12e5663d427b2366758a3810741c0fd349572fc3a356f6",
+      "test/src/scan.rs": "615ef6a162e19c8cf7de14d36ff1047633c47a8704d473565d7be9a16f77fa28",
+      "test/src/t0.rs": "c9867f76f1227731465ecc5a27785ae7b37459d10832fda2b013d82aef9343d3",
+      "test/src/t1.rs": "81874b1b118f273c31ddab815cca96ab81cd2f6e1d6c68d34fe3140a53c99dac",
+      "test/src/t3.rs": "788041e9c0beaeb24497107796434bb44d08bf6011d5c78908af6d509a4f7751",
+      "test/src/t4.rs": "53448f660af2858473e2a4e3f4eb22be4bfae4e849104934d8494878773090ff"
+    },
+    "V2": {
+      "arceos/modules/axruntime/Cargo.toml": "35d95f3f3501827a2f267730bd654ffc4fbf2966d8314de6fa1d4889b78c8ab8",
+      "arceos/modules/axruntime/src/lang_items.rs": "563b80d6bdb39bf3e4d0c9f1ff4ac8114b49218732b7c219f8c00ad69a69a5a8",
+      "arceos/modules/axruntime/src/lib.rs": "e591ceaca6edaeedc8c4dca5c4de529e5b520b54a7d7f06e05b18548bfce1322",
+      "arceos/modules/axruntime/src/mp.rs": "20ddb2033ed352cc7d8e4fb783ab8a3db85fc0355f2d69a0b32897ccd8b1d7df",
+      "arceos/modules/axtask/Cargo.toml": "1ffb0ba69440b80314b870c564ade94ab4b2215a97508931d37d647c77de2f53",
+      "arceos/modules/axtask/src/api.rs": "91b8d21d15be0932f106f14e4464014a876a8c50ac6e3c9c308fe481defaa54c",
+      "arceos/modules/axtask/src/api_s.rs": "64a4dde0b0a68c5db0053b08b50caf67660740d9e90bd068158b9834cc0cbc29",
+      "arceos/modules/axtask/src/lib.rs": "5da96116a4f0d17153d03b75cd4aeec06847f5afacefe834866909c86feef4cb",
+      "arceos/modules/axtask/src/run_queue.rs": "aaee01b363305adadba3ac0bd2f29501cb132ffa0cbdc6ce632ec6bd32f16657",
+      "arceos/modules/axtask/src/task.rs": "ad2d668614c8d18ac774e4be62c8f2dd5e5b16a52565df7fb6c330a6d4acd308",
+      "arceos/modules/axtask/src/task_ext.rs": "49e225439b5b94247cd4293caa2974589e77b026de58a9225aee9cde76cbbab1",
+      "arceos/modules/axtask/src/tests.rs": "645fb6aa9dc8431362783d2f540669eab3ea398c52b8acfe899d77ccc4400ddb",
+      "arceos/modules/axtask/src/timer_probe.rs": "0f067dabbd8d60e3c585e4764df499cb6d31cf08f84d65d041d3ae81b3dfe9f9",
+      "arceos/modules/axtask/src/timers.rs": "f028aaa0c9a175ef9e3ded8d52f0d792ac666022d9184a2248e14b139d90a08a",
+      "arceos/modules/axtask/src/wait_queue.rs": "9c8c8a642281734c25adf2f4e3cb85c8dd0719775c01f28ba3946ac2e28aa78b",
+      "test/Cargo.lock": "bc068257ac7b3f2aeffac11ff02997a14a2dbb193ecb0ce598c446abefe7e269",
+      "test/Cargo.toml": "4a65e84f06c199ec227a4cfd2d43f32ec307af49a926e128ae2caaa98c26c642",
+      "test/src/common.rs": "ae8d2e5a10092595c8116ac353e50e296854095e3792434171bdadcdcde3acb0",
+      "test/src/main.rs": "f7b3f5119d2530d6ab75d8e86db30b8c2e4425b53ef7e05bce132269e42f263f",
+      "test/src/observe.rs": "c3db2d748c918bddd89a4345054a819369b56c6953870fb50fae935f63c2210d",
+      "test/src/overlap.rs": "27f2b54945083a5b2b12e5663d427b2366758a3810741c0fd349572fc3a356f6",
+      "test/src/scan.rs": "615ef6a162e19c8cf7de14d36ff1047633c47a8704d473565d7be9a16f77fa28",
+      "test/src/t0.rs": "c9867f76f1227731465ecc5a27785ae7b37459d10832fda2b013d82aef9343d3",
+      "test/src/t1.rs": "81874b1b118f273c31ddab815cca96ab81cd2f6e1d6c68d34fe3140a53c99dac",
+      "test/src/t3.rs": "788041e9c0beaeb24497107796434bb44d08bf6011d5c78908af6d509a4f7751",
+      "test/src/t4.rs": "53448f660af2858473e2a4e3f4eb22be4bfae4e849104934d8494878773090ff"
+    }
+  },
+  "table_sha256": {
+    "curves.csv": "465ca4032e1c77bbb68d7aaccbbc096a2b265898e97375c658977d81ab0ff991",
+    "overview.csv": "7ca750aac5e16e10edec89aa5e9b27bdf077f206900d11208cd921a45493d425",
+    "pairs.csv": "edc1f95626facaa07fe83e0c1f5095321956f6b77a1d8c0bb515e98610c842fb"
+  }
+}

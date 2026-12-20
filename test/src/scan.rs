@@ -1,4 +1,4 @@
-//! Cost of an immediately satisfied timed wait with live timers in the heap.
+//! Early returns with live timers, plus checks and expiry without cancellations.
 use crate::{common::*, observe};
 use alloc::sync::Arc;
 use axstd::println;
@@ -58,5 +58,34 @@ pub fn run() {
         await_condition(|| finished.load(Ordering::Acquire) == live);
         assert_eq!(observe::finish().counts.heap, 0);
         println!("LAB,scan,{live},{REQUESTS},{elapsed},{}", counts.stale());
+    }
+    natural_expiry();
+}
+
+fn natural_expiry() {
+    for n in [1, 64, 256, 1024] {
+        let due = wall() + 300 * MS;
+        // The driver is the last sleeper. No extra timer or cancellation
+        // participates in the measurement, even in the one-event control.
+        let finished = sleepers(n - 1, due);
+        observe::begin();
+        observe::with(|s| s.measure_expiry = true);
+        assert!(wall() + 12 * TICK < due);
+        until(due);
+        assert!(wall() >= due);
+        let trace = observe::finish();
+        await_condition(|| finished.load(Ordering::Acquire) == n - 1);
+        let index = trace.ticks.iter().position(|t| t.removals > 0).unwrap();
+        let tick = &trace.ticks[index];
+        assert_eq!(tick.removals, n);
+        assert!(index >= 8);
+        let idle_ns: u64 = trace.ticks[index - 8..index]
+            .iter()
+            .map(|t| t.check_ns)
+            .sum();
+        println!(
+            "LAB,expiry,{n},8,{idle_ns},{},{},{}",
+            tick.removals, tick.check_ns, tick.irq_ns
+        );
     }
 }

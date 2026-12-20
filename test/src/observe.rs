@@ -33,6 +33,7 @@ impl Counts {
 pub struct TickSample {
     pub wall: u64,
     pub stale: usize,
+    pub removals: usize,
     pub check_ns: u64,
     pub irq_ns: u64,
     pub probe: bool,
@@ -60,6 +61,8 @@ pub struct Trace {
     pub target: u64,
     pub probe_id: u64,
     pub resumed: bool,
+    pub measure_expiry: bool,
+    removals: usize,
     stale_pops: usize,
     check_ns: u64,
     ready: u64,
@@ -125,6 +128,9 @@ pub fn record(event: Event) {
             }
         }
         Remove { id, ticket } => {
+            if s.measure_expiry {
+                s.removals += 1;
+            }
             if let Some(w) = s.workers.iter_mut().find(|w| w.id == id) {
                 c.heap = c.heap.checked_sub(1).unwrap();
                 if w.ticket == ticket {
@@ -163,20 +169,23 @@ pub fn record(event: Event) {
             }
             s.armed = next;
             s.checkpoint = wall;
-            if s.target != 0
-                && wall >= s.target - TICK
-                && (wall <= s.target + 5 * TICK || !s.resumed)
+            if s.measure_expiry
+                || (s.target != 0
+                    && wall >= s.target - TICK
+                    && (wall <= s.target + 5 * TICK || !s.resumed))
             {
                 assert!(s.ticks.len() < s.ticks.capacity(), "tick buffer overflow");
                 s.ticks.push(TickSample {
                     wall,
                     stale: s.stale_pops,
+                    removals: s.removals,
                     check_ns: s.check_ns,
                     irq_ns: elapsed,
                     probe: s.ready != 0,
                 });
             }
             s.ready = 0;
+            s.removals = 0;
             s.stale_pops = 0;
         }
         Exit(id) => {

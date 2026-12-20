@@ -17,6 +17,7 @@ FIELDS = {
     "t4": "case helper_ns",
     "task": "case id exit_ns deadline_ns drop_ns free_ns stack_bytes",
     "scan": "live requests elapsed_ns stale",
+    "expiry": "live idle_ticks idle_total_ns expired check_ns irq_ns",
 }
 CASES = [
     "pace_100",
@@ -62,6 +63,8 @@ def parse(path, meta):
     checks = [("timeout", "1", "PASS"), ("notify", "1", "PASS"), ("rearm", "2", "PASS")]
     if extended:
         checks.append(("condition", "3", "PASS"))
+    if meta.get("format", 1) >= 4:
+        checks.append(("same_deadline", "3", "PASS"))
     require(
         [(r["case"], r["wakes"], r["result"]) for r in tables["t0"]] == checks,
         "T0 failed or missing",
@@ -152,7 +155,8 @@ def parse(path, meta):
             ),
             f"invalid task lifetimes: {case}",
         )
-    expected = [0, 64, 256, 1024] if extended and suite in ("all", "scan") else []
+    run_scan = suite in ("all", "scan")
+    expected = [0, 64, 256, 1024] if extended and run_scan else []
     require([int(r["live"]) for r in tables["scan"]] == expected, "incomplete scan test")
     for row in tables["scan"]:
         require(
@@ -160,6 +164,15 @@ def parse(path, meta):
             and int(row["elapsed_ns"]) > 0
             and 0 <= int(row["stale"]) <= int(row["requests"]),
             "invalid scan sample",
+        )
+    expected = [1, 64, 256, 1024] if run_scan and meta.get("format", 1) >= 4 else []
+    require([int(r["live"]) for r in tables["expiry"]] == expected, "incomplete expiry test")
+    for row in tables["expiry"]:
+        require(
+            int(row["idle_ticks"]) == 8 and int(row["idle_total_ns"]) >= 0
+            and int(row["expired"]) == int(row["live"])
+            and 0 <= int(row["check_ns"]) <= int(row["irq_ns"]),
+            "invalid expiry sample",
         )
     return tables
 
@@ -205,6 +218,11 @@ def metrics(tables):
         yield "Scan", r["live"], "mean_us", int(r["elapsed_ns"]) / int(r["requests"]) / 1e3
         yield "Scan", r["live"], "elapsed_ms", int(r["elapsed_ns"]) / 1e6
         yield "Scan", r["live"], "stale", int(r["stale"])
+    for r in tables["expiry"]:
+        yield "Expiry", r["live"], "idle_ns", int(r["idle_total_ns"]) / int(r["idle_ticks"])
+        yield "Expiry", r["live"], "check_us", int(r["check_ns"]) / 1e3
+        yield "Expiry", r["live"], "irq_us", int(r["irq_ns"]) / 1e3
+        yield "Expiry", r["live"], "expired", int(r["expired"])
     for r in tables["t1"]:
         yield "T1", r["case"], "peak_stale", int(r["peak_stale"])
         yield "T1", r["case"], "elapsed_ms", int(r["elapsed_ns"]) / 1e6

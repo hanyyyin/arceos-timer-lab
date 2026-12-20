@@ -49,6 +49,44 @@ pub fn run() {
         println!("LAB,t0,{case},{wakes},PASS");
     }
     condition_wait();
+    same_deadline();
+}
+
+fn same_deadline() {
+    observe::begin();
+    let slot = Arc::new(Slot::new());
+    let child = slot.clone();
+    worker(move || {
+        assert!(!child.wait(1, 200 * MS));
+        child.gate.wait();
+    });
+    await_condition(|| !slot.queue.is_empty());
+    // Use the registered deadline, not three separately computed durations.
+    let due = observe::with(|s| s.workers[0].deadline);
+    for _ in 0..2 {
+        worker(move || {
+            until(due);
+            assert!(wall() >= due);
+        });
+    }
+    await_condition(|| observe::with(|s| s.counts.heap == 3));
+    observe::with(|s| assert!(s.workers.iter().all(|w| w.deadline == due)));
+    slot.notify(1);
+    await_condition(|| !slot.gate.is_empty());
+    assert!(wall() < due);
+    observe::with(|s| {
+        // Lazy and eager controls can differ in stale count, but not live count.
+        assert_eq!(s.counts.heap - s.counts.stale(), 2);
+        assert_eq!(s.workers[0].wakes, 1);
+        assert!(s.workers[1..].iter().all(|w| w.wakes == 0));
+    });
+    until(due + 2 * TICK);
+    await_condition(|| observe::with(|s| s.workers[1..].iter().all(|w| w.exit != 0)));
+    let trace = observe::finish();
+    assert_eq!(trace.counts.heap, 0);
+    assert!(trace.workers.iter().all(|w| w.wakes == 1));
+    release(&slot);
+    println!("LAB,t0,same_deadline,3,PASS");
 }
 
 fn condition_wait() {

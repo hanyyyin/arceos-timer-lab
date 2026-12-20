@@ -1,0 +1,1036 @@
+{
+  "title": "ArceOS 定时事件管理机制优化 · AI 使用记录",
+  "schema_version": 1,
+  "project": "arceos-timer-lab",
+  "assistant": "OpenAI Codex",
+  "timezone": "Asia/Shanghai",
+  "range": {
+    "start": "2026-12-17T23:08:56.698+08:00",
+    "end": "2026-12-19T23:39:59.209+08:00"
+  },
+  "counts": {
+    "turns": 16,
+    "messages": 98,
+    "user_prompts": 16,
+    "assistant_final_answers": 15,
+    "assistant_progress_updates": 67
+  },
+  "notes": [
+    "仅收录本对话窗口从首次实验提问到 V2 结果答复的记录。",
+    "turns 按用户提问分组，summary 是各轮的工作摘要。first_message 和 last_message 是 messages 中的起止编号，均包含在内。",
+    "messages 按时间顺序保存提问、公开进度消息与最终答复的 Markdown 正文。已去除首尾空白和自动附加的引用元数据。未收录环境、IDE 上下文或工具原始输出。",
+    "interrupted_at 标记中断时间。第 3 轮中断后收到答复，第 4 轮没有单独的最终答复，第 5 轮继续该任务。",
+    "相关文件路径以仓库根目录为基准。正文保留当时的链接、行号和阶段性结论。test/results/ 下的本地运行文件可能不随仓库分发，汇总数据和图表可见 docs/results/。"
+  ],
+  "turns": [
+    {
+      "turn_id": 1,
+      "phase": "源码分析",
+      "topic": "分析惰性删除可能产生的开销",
+      "summary": "只读梳理定时事件注册、提前唤醒、ticket 失效、到期弹出与任务回收路径，给出待验证的性能假设。",
+      "status": "answered",
+      "related_paths": [
+        "arceos/modules/axtask/src/timers.rs",
+        "arceos/modules/axtask/src/wait_queue.rs",
+        "arceos/modules/axtask/src/run_queue.rs"
+      ],
+      "first_message": 1,
+      "last_message": 5
+    },
+    {
+      "turn_id": 2,
+      "phase": "测试设计",
+      "topic": "拟定六组测试",
+      "summary": "根据控制变量、对照组和观测指标编写首版 T0 至 T5 方案。",
+      "status": "answered",
+      "related_paths": [
+        "docs/测试设计.md"
+      ],
+      "first_message": 6,
+      "last_message": 12
+    },
+    {
+      "turn_id": 3,
+      "phase": "测试设计",
+      "topic": "用图表呈现性能数据",
+      "summary": "提出积累曲线、延迟时序和回收阶梯图等展示方式。当时尚未改动文档。",
+      "status": "answered",
+      "related_paths": [],
+      "first_message": 13,
+      "last_message": 15,
+      "interrupted_at": [
+        "2026-12-18T16:12:30.483+08:00"
+      ]
+    },
+    {
+      "turn_id": 4,
+      "phase": "测试设计",
+      "topic": "缩小实验范围",
+      "summary": "确认保留 T0、T1、T3、T4，删除独立的 T2 和 T5。该轮中断，下一轮继续。",
+      "status": "interrupted",
+      "related_paths": [],
+      "first_message": 16,
+      "last_message": 18,
+      "continued_in_turn": 5,
+      "interrupted_at": [
+        "2026-12-18T16:20:35.337+08:00",
+        "2026-12-18T16:20:49.692+08:00"
+      ]
+    },
+    {
+      "turn_id": 5,
+      "phase": "测试设计",
+      "topic": "确定可复用的四组测试",
+      "summary": "精简测试文档，加入连续请求场景，固定版本间可比的工作负载与数据格式。",
+      "status": "answered",
+      "related_paths": [
+        "docs/测试设计.md"
+      ],
+      "first_message": 19,
+      "last_message": 22,
+      "continues_turn": 4
+    },
+    {
+      "turn_id": 6,
+      "phase": "测试设计",
+      "topic": "确定独立测试目录",
+      "summary": "核对构建方式，建议将测试应用和脚本放在仓库根目录的 test/ 下，与内核工作区分开。",
+      "status": "answered",
+      "related_paths": [
+        "test/",
+        "arceos/"
+      ],
+      "first_message": 23,
+      "last_message": 25
+    },
+    {
+      "turn_id": 7,
+      "phase": "原版基线",
+      "topic": "实现测试并运行三轮基线",
+      "summary": "实现可关闭的内核观测点、测试应用、数据解析和绘图脚本，在单核 RISC-V QEMU 上采集三轮完整基线。",
+      "status": "answered",
+      "related_paths": [
+        "test/src/",
+        "test/scripts/",
+        "test/README.md",
+        "arceos/modules/axtask/src/timer_probe.rs",
+        "docs/results/baseline.csv"
+      ],
+      "first_message": 26,
+      "last_message": 35
+    },
+    {
+      "turn_id": 8,
+      "phase": "原版基线",
+      "topic": "快速复测",
+      "summary": "独立运行快速模式，验证正确性、失效事件积累、集中到期和栈回收现象。T1 每组 32 次请求，与完整基线分开统计。",
+      "status": "answered",
+      "related_paths": [
+        "test/src/t0.rs",
+        "test/src/t1.rs",
+        "test/src/t3.rs",
+        "test/src/t4.rs"
+      ],
+      "first_message": 36,
+      "last_message": 38
+    },
+    {
+      "turn_id": 9,
+      "phase": "原版基线",
+      "topic": "确定优化优先级",
+      "summary": "将实验读数与强引用、ticket 和中断处理路径对应，建议优先处理提前返回后仍在队列中的失效事件。",
+      "status": "answered",
+      "related_paths": [
+        "docs/测试结果与分析.md",
+        "docs/results/baseline.csv"
+      ],
+      "first_message": 39,
+      "last_message": 42
+    },
+    {
+      "turn_id": 10,
+      "phase": "V1 主动删除",
+      "topic": "设计、实现并验证本地主动取消",
+      "summary": "编写计划，在同 CPU 提前返回时按 ticket 删除事件，对比原版和 V1。补测有效事件增多时的扫描成本，并报告因休眠中止的运行和重测。",
+      "status": "answered",
+      "related_paths": [
+        "docs/优化计划.md",
+        "arceos/modules/axtask/src/timers.rs",
+        "arceos/modules/axtask/src/wait_queue.rs",
+        "test/src/scan.rs",
+        "docs/优化结果与调整.md",
+        "docs/results/v1/comparison.csv"
+      ],
+      "first_message": 43,
+      "last_message": 59
+    },
+    {
+      "turn_id": 11,
+      "phase": "V2 方案讨论",
+      "topic": "比较候选策略",
+      "summary": "讨论批量清理、混合策略与数据结构调整，重点评估 T4 的任务引用滞留风险和实现工作量。该轮只做分析。",
+      "status": "answered",
+      "related_paths": [
+        "docs/优化结果与调整.md"
+      ],
+      "first_message": 60,
+      "last_message": 62
+    },
+    {
+      "turn_id": 12,
+      "phase": "T3 专项复测",
+      "topic": "解释中断耗时和端到端延迟的反向变化",
+      "summary": "逐次分解原始三轮的唤醒延迟，提出扩大样本、记录实际预定中断时刻及测试取消与到期重叠三项验证。",
+      "status": "answered",
+      "related_paths": [
+        "docs/优化结果与调整.md",
+        "test/src/t3.rs"
+      ],
+      "first_message": 63,
+      "last_message": 65
+    },
+    {
+      "turn_id": 13,
+      "phase": "T3 专项复测",
+      "topic": "完成三项验证",
+      "summary": "增加时刻观测、交替配对运行和重叠负载。V1 在 2048 组的 20 对 T3 中有 18 对端到端更快，但连续取消仍可能推迟正常唤醒。",
+      "status": "answered",
+      "related_paths": [
+        "docs/T3唤醒延迟复测.md",
+        "test/src/overlap.rs",
+        "test/scripts/pair.py",
+        "docs/results/latency/t3/comparison.csv",
+        "docs/results/latency/overlap/comparison.csv"
+      ],
+      "first_message": 66,
+      "last_message": 78
+    },
+    {
+      "turn_id": 14,
+      "phase": "V2 方案讨论",
+      "topic": "选择避免全堆扫描的方案",
+      "summary": "结合复测比较有序映射和索引堆等方案，建议先用截止时间与 ticket 组成联合键进行主动删除。",
+      "status": "answered",
+      "related_paths": [
+        "docs/T3唤醒延迟复测.md"
+      ],
+      "first_message": 79,
+      "last_message": 81
+    },
+    {
+      "turn_id": 15,
+      "phase": "V2 方案讨论",
+      "topic": "讲解 BTreeMap 的原理",
+      "summary": "用节点分裂、合并和区间查找示例解释 B 树与最小堆的差别，并说明如何独立取消截止时间相同的定时事件。",
+      "status": "answered",
+      "related_paths": [],
+      "first_message": 82,
+      "last_message": 83
+    },
+    {
+      "turn_id": 16,
+      "phase": "V2 有序映射",
+      "topic": "实现 BTreeMap 并与 V1 对照",
+      "summary": "以 3673d63 为 V1 对照，改用联合键删除。复用原有负载，补测同截止时刻独立取消、有效事件自然到期和相邻规模，另统计宿主机节点分配。共完成 52 对正式启动，记录大队列收益与小队列代价。",
+      "status": "answered",
+      "related_paths": [
+        "arceos/modules/axtask/src/timers.rs",
+        "test/src/t0.rs",
+        "test/src/scan.rs",
+        "test/scripts/btree_alloc.rs",
+        "docs/V2有序映射对照.md",
+        "docs/results/v2/all/comparison.csv",
+        "docs/results/v2/t3/comparison.csv",
+        "docs/results/v2/overlap/comparison.csv"
+      ],
+      "first_message": 84,
+      "last_message": 98
+    }
+  ],
+  "messages": [
+    {
+      "id": 1,
+      "turn_id": 1,
+      "timestamp": "2026-12-17T23:08:56.698+08:00",
+      "role": "user",
+      "kind": "prompt",
+      "content": "按照课程要求，我现在计划针对timer这个点做实验，请你先结合代码进行分析讲解，重点看看 ArceOS 定时器的惰性删除机制可能带来哪些问题，以及我们可以如何设计测试来定位性能瓶颈，再根据测试结果考虑后续的优化方向，暂时不要修改任何代码或文档，也不要开始实验；环境我应该已经配好了"
+    },
+    {
+      "id": 2,
+      "turn_id": 1,
+      "timestamp": "2026-12-17T23:09:02.044+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我先只读查看仓库和本地依赖，沿着定时器注册、提前唤醒、取消和到期处理这条路径讲清楚机制，再据此设计能区分不同瓶颈的测试。不会修改代码或文档，也不会编译或运行实验。"
+    },
+    {
+      "id": 3,
+      "turn_id": 1,
+      "timestamp": "2026-12-17T23:10:03.152+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "确认了一个适合做对照实验的细节。`wait_timeout_until` 先注册定时器，再检查条件，所以条件一开始就成立时，任务一次也没阻塞，堆里也会留下事件。我还会核对这些事件持有的任务引用何时释放，看看能否把内存滞留和到期处理开销分开测。"
+    },
+    {
+      "id": 4,
+      "turn_id": 1,
+      "timestamp": "2026-12-17T23:11:09.245+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "又核对了任务回收路径。旧事件持有 `Arc<Task>`，而回收线程只会释放自己是唯一持有者的任务。这个细节会影响实验设计，我会把“同一个任务反复取消”和“很多短任务取消后退出”分开讲，避免把定时器节点占用和任务栈滞留混在一起。"
+    },
+    {
+      "id": 5,
+      "turn_id": 1,
+      "timestamp": "2026-12-17T23:15:59.129+08:00",
+      "role": "assistant",
+      "kind": "final_answer",
+      "content": "我看完了当前仓库中 `axtask` 的定时器、等待队列、任务调度、任务回收机制，以及底层 `timer_list` 的实现。\n\n**我认为这个选题很适合做 OS 综合实验，而且有机会做得比较深入。** 它涉及数据结构、内存管理、中断处理、任务调度和多核同步，同时有一个明确的设计权衡，可以通过实验验证。\n\n建议暂时将题目定为：\n\n> **ArceOS 定时器惰性删除机制的性能分析与优化**\n\n我们可以沿着这样一条主线展开：\n\n**理解原有设计 → 构造典型负载 → 复现性能问题 → 定位具体瓶颈 → 针对性优化 → 对照实验验证。**\n\n目前我只进行了源码阅读和依赖实现核对，没有修改任何代码或文档，没有编译、启动 QEMU 或运行实验。以下性能问题均为基于源码提出的假设，尚未经过实测。\n\n---\n\n# 一、先理解 ArceOS 的定时器机制\n\n## 1. 我们研究的是哪一层的 Timer？\n\n操作系统中的定时器实际上涉及多个层次。\n\n```text\n应用层\n    sleep(100ms)\n    wait_timeout(100ms)\n    wait_timeout_until(100ms, condition)\n                │\n                ▼\n任务管理层 axtask\n    WaitQueue\n    TaskWakeupEvent\n    定时器注册、取消、唤醒\n                │\n                ▼\n定时器数据结构 timer_list\n    BinaryHeap 最小堆\n    按照截止时间管理事件\n                │\n                ▼\n运行时层 axruntime\n    周期性时钟中断\n                │\n                ▼\n硬件抽象层 axhal\n    读取时间、设置硬件定时器\n                │\n                ▼\n硬件 / QEMU\n```\n\n我们主要研究中间两层，即 **ArceOS 如何管理大量软件定时器事件，以及这些事件如何影响任务调度和中断处理**。\n\n当前仓库中最相关的文件如下。\n\n| 文件 | 主要作用 | 重要程度 |\n|---|---|---|\n| [timers.rs](arceos/modules/axtask/src/timers.rs) | 定时器注册、到期处理、有效性判断 | ★★★★★ |\n| [wait_queue.rs](arceos/modules/axtask/src/wait_queue.rs) | 超时等待、提前唤醒、惰性删除 | ★★★★★ |\n| [task.rs](arceos/modules/axtask/src/task.rs) | 任务状态、定时器票据、任务栈 | ★★★★ |\n| [run_queue.rs](arceos/modules/axtask/src/run_queue.rs) | 阻塞、解除阻塞、调度、任务回收 | ★★★★★ |\n| [api.rs](arceos/modules/axtask/src/api.rs) | 任务接口、时钟中断处理入口 | ★★★ |\n| [axruntime/lib.rs](arceos/modules/axruntime/src/lib.rs) | 注册硬件时钟中断处理函数 | ★★★ |\n| [defconfig.toml](arceos/configs/defconfig.toml) | 默认时钟频率、任务栈大小 | ★★★ |\n| [timer_list 0.1.0 源码](https://docs.rs/timer_list/0.1.0/src/timer_list/lib.rs.html) | 底层定时器最小堆 | ★★★★★ |\n\n需要注意，`timer_list` 是外部 Rust crate，当前仓库的 [Cargo.lock](arceos/Cargo.lock#L2189) 锁定了 `0.1.0` 版本。我核对的是这个版本的具体实现。\n\n---\n\n## 2. 为什么操作系统需要软件定时器？\n\n假设现在有三个任务。\n\n| 任务 | 行为 | 期望唤醒时间 |\n|---|---|---|\n| Task A | sleep 100ms | 100ms |\n| Task B | sleep 30ms | 30ms |\n| Task C | sleep 50ms | 50ms |\n\n我们显然不希望每个任务都占用一个硬件定时器，也不希望 CPU 不断轮询每个任务是否应该醒来。\n\nArceOS 的解决方法是将这些事件放进一个按照截止时间排序的最小堆。\n\n```text\n                B (30ms)\n                /      \\\n         A (100ms)    C (50ms)\n```\n\n每次时钟中断，只需要检查堆顶。\n\n- 到达 30ms，弹出 B，唤醒 B。\n- 到达 50ms，弹出 C，唤醒 C。\n- 到达 100ms，弹出 A，唤醒 A。\n\n这里的关键好处是，即使系统中存在大量定时器，只要最早的事件还没有到期，就不需要遍历整个定时器集合。\n\n---\n\n## 3. 底层数据结构是如何实现的？\n\n在 `timer_list` 中，核心数据结构如下。\n\n```rust\npub struct TimerList<E: TimerEvent> {\n    events: BinaryHeap<TimerEventWrapper<E>>,\n}\n```\n\n每个节点包含：\n\n```rust\nstruct TimerEventWrapper<E> {\n    deadline: TimeValue,\n    event: E,\n}\n```\n\nRust 的 `BinaryHeap` 默认是最大堆，这里通过反转 `deadline` 的比较顺序，实现了最小堆。\n\n核心操作有四个。\n\n| 操作 | 功能 | 时间复杂度 |\n|---|---|---|\n| `set()` | 插入一个定时器 | 通常较低，最坏摊还 O(log N) |\n| `next_deadline()` | 获取最近截止时间 | O(1) |\n| `expire_one()` | 检查并弹出一个到期事件 | 未到期 O(1)，弹出最坏 O(log N) |\n| `cancel()` | 删除满足条件的事件 | 需要遍历整个堆，O(N) 级别 |\n\n其中插入还可能因底层数组扩容产生单次 O(N) 的开销。\n\n具体实现见 [timer_list 源码](https://docs.rs/timer_list/0.1.0/src/timer_list/lib.rs.html) 和 [Rust BinaryHeap 文档](https://doc.rust-lang.org/std/collections/struct.BinaryHeap.html)。\n\n**问题恰恰出在最后一个操作。**\n\n最小堆非常适合快速找到最早到期的事件，但按照任务身份查找并删除任意一个事件，效率并不好。\n\n这也是理解惰性删除设计的关键。\n\n---\n\n# 二、ArceOS 是如何实现惰性删除的？\n\n我们从一个具体场景开始。\n\n假设 Task A 在等待网络数据，最多愿意等待 10 秒。\n\n```rust\nwait_queue.wait_timeout(Duration::from_secs(10));\n```\n\n可能发生两种情况。\n\n- 10 秒内没有数据，任务超时醒来。\n- 1 秒后数据就到了，其他任务提前唤醒 Task A。\n\n第二种情况下，原来设置的 10 秒定时器已经没有用了。\n\n**那么应该如何处理这个定时器？**\n\n这就是当前实验的核心问题。\n\n## 1. 注册定时器\n\n看 [timers.rs 第 11–20 行](arceos/modules/axtask/src/timers.rs#L11)。\n\n```rust\nstatic TIMER_TICKET_ID: AtomicU64 = AtomicU64::new(1);\n\npercpu_static! {\n    TIMER_LIST: LazyInit<TimerList<TaskWakeupEvent>>\n        = LazyInit::new(),\n}\n\nstruct TaskWakeupEvent {\n    ticket_id: u64,\n    task: AxTaskRef,\n}\n```\n\n这里有三个非常重要的设计。\n\n### 每个 CPU 有独立的定时器堆\n\n`percpu_static!` 表示每个 CPU 都有自己的 `TIMER_LIST`。\n\n```text\nCPU 0                 CPU 1\n┌─────────────┐       ┌─────────────┐\n│ Timer Heap  │       │ Timer Heap  │\n│ A, B, C     │       │ D, E, F     │\n└─────────────┘       └─────────────┘\n```\n\n这样可以减少多个 CPU 同时操作全局定时器堆时的锁竞争。\n\n### 每个定时器拥有一个 Ticket ID\n\n可以将 `ticket_id` 理解为此次定时器注册的唯一编号。\n\n即使同一个任务连续注册多个定时器，这些定时器也会拥有不同的编号。\n\n### 每个定时器持有任务的强引用\n\n在 [api.rs 第 17 行](arceos/modules/axtask/src/api.rs#L17)：\n\n```rust\npub type AxTaskRef = Arc<AxTask>;\n```\n\n也就是说，定时器中保存的是对任务对象的 `Arc` 强引用。\n\n**这一点非常值得关注，后面会直接影响内存回收。**\n\n---\n\n接着看注册函数 [timers.rs 第 38–44 行](arceos/modules/axtask/src/timers.rs#L38)。\n\n```rust\npub fn set_alarm_wakeup(deadline: TimeValue, task: AxTaskRef) {\n    TIMER_LIST.with_current(|timer_list| {\n        let ticket_id =\n            TIMER_TICKET_ID.fetch_add(1, Ordering::AcqRel);\n\n        task.set_timer_ticket(ticket_id);\n\n        timer_list.set(\n            deadline,\n            TaskWakeupEvent { ticket_id, task }\n        );\n    })\n}\n```\n\n假设当前分配到的编号是 42。\n\n注册完成后，系统中会出现两份与这次定时器相关的信息。\n\n```text\nTask A\n┌──────────────────┐\n│ timer_ticket = 42│\n│ state = Blocked  │\n└──────────────────┘\n          ▲\n          │ Arc\n          │\nTimer Heap\n┌─────────────────────┐\n│ deadline = 10s      │\n│ ticket_id = 42      │\n│ task = Task A       │\n└─────────────────────┘\n```\n\n任务自身记住当前有效的 Ticket，定时器事件也保存注册时的 Ticket。\n\n后面就可以通过比较两者，判断该事件是否仍然有效。\n\n---\n\n## 2. 任务进入等待队列\n\n看 [wait_queue.rs 第 109–127 行](arceos/modules/axtask/src/wait_queue.rs#L109)。\n\n```rust\npub fn wait_timeout(&self, dur: Duration) -> bool {\n    let mut rq =\n        current_run_queue::<NoPreemptIrqSave>();\n\n    let curr = crate::current();\n    let deadline = axhal::time::wall_time() + dur;\n\n    crate::timers::set_alarm_wakeup(deadline, curr.clone());\n\n    rq.blocked_resched(self.queue.lock());\n\n    let timeout = curr.in_wait_queue();\n\n    self.cancel_events(curr, true);\n\n    timeout\n}\n```\n\n这里最容易让人困惑的是 `blocked_resched()`。\n\n它会将当前任务设置为 `Blocked`，放入等待队列，然后进行任务切换。等这个任务未来再次获得 CPU，才会继续执行后面的代码。\n\n因此，一个正在进行超时等待的任务，同时存在于两个数据结构中。\n\n```text\n                 Task A\n                /      \\\n               /        \\\n              ▼          ▼\n        WaitQueue      TimerList\n        等待外部通知     等待超时\n```\n\n任何一方先满足条件，都可能使任务重新进入就绪队列。\n\n---\n\n## 3. 提前唤醒时如何取消定时器？\n\n假设 1 秒后，数据到达，另一个任务调用：\n\n```rust\nwait_queue.notify_one(true);\n```\n\n在 [wait_queue.rs 第 172–180 行](arceos/modules/axtask/src/wait_queue.rs#L172)，任务会被从等待队列中取出，并解除阻塞。\n\n随后，Task A 被调度回来，继续执行之前的 `wait_timeout()`，进入：\n\n```rust\nself.cancel_events(curr, true);\n```\n\n现在看整个实验最关键的代码。\n\n[wait_queue.rs 第 53–75 行](arceos/modules/axtask/src/wait_queue.rs#L53)：\n\n```rust\nfn cancel_events(\n    &self,\n    curr: CurrentTask,\n    _from_timer_list: bool\n) {\n    if curr.in_wait_queue() {\n        self.queue.lock().retain(|t| !curr.ptr_eq(t));\n        curr.set_in_wait_queue(false);\n    }\n\n    #[cfg(feature = \"irq\")]\n    if _from_timer_list {\n        curr.timer_ticket_expired();\n    }\n}\n```\n\n而 `timer_ticket_expired()` 的实现非常简单。\n\n[task.rs 第 358–360 行](arceos/modules/axtask/src/task.rs#L358)：\n\n```rust\npub(crate) fn timer_ticket_expired(&self) {\n    self.timer_ticket_id.store(0, Ordering::Release);\n}\n```\n\n**它只做了一件事情，将当前任务的 Ticket ID 设置为 0。**\n\n定时器堆中的事件仍然存在。\n\n```text\n提前唤醒之前\n\nTask A                         Timer Heap\ntimer_ticket = 42              Event(A, 42, 10s)\n         └──────── 匹配 ───────────┘\n\n\n提前唤醒并完成取消之后\n\nTask A                         Timer Heap\ntimer_ticket = 0               Event(A, 42, 10s)\n         └─────── 不匹配 ──────────┘\n                               仍然占用空间\n```\n\n这就是所谓的 **Lazy Deletion（惰性删除）**。\n\n逻辑上，定时器已经失效。\n\n物理上，定时器仍然保留在堆中。\n\n而且原作者在这里的注释中已经明确指出，这种策略会产生冗余的定时器到期处理和回调开销。\n\n---\n\n## 4. 失效的定时器什么时候真正删除？\n\n答案是等它原本的截止时间到达。\n\n在 [timers.rs 第 46–60 行](arceos/modules/axtask/src/timers.rs#L46)：\n\n```rust\npub fn check_events() {\n    loop {\n        let now = wall_time();\n\n        let event = unsafe {\n            TIMER_LIST.current_ref_mut_raw()\n        }\n        .expire_one(now);\n\n        if let Some((_deadline, event)) = event {\n            event.callback(now);\n        } else {\n            break;\n        }\n    }\n}\n```\n\n系统不断从堆中弹出已经到期的事件，并逐一执行回调。\n\n回调函数在 [timers.rs 第 22–36 行](arceos/modules/axtask/src/timers.rs#L22)。\n\n```rust\nfn callback(self, _now: TimeValue) {\n    if self.task.timer_ticket() != self.ticket_id {\n        return;\n    }\n\n    select_run_queue::<NoOp>(&self.task)\n        .unblock_task(self.task, true)\n}\n```\n\n如果 Ticket 不匹配，直接返回，随后释放事件持有的任务引用。\n\n完整生命周期如下。\n\n```text\n时间        Task A                  Timer Heap\n\n0s         注册定时器                插入 Event(A, 42)\n           进入阻塞\n\n1s         被 notify 提前唤醒        Event(A, 42) 仍然存在\n           恢复运行\n           ticket = 0\n\n2s         正常运行                  Event(A, 42) 仍然存在\n\n...                                ...\n\n10s                                弹出 Event(A, 42)\n                                   检查 ticket\n                                   0 != 42\n                                   忽略回调并释放引用\n```\n\n在这个例子中，定时器有 9 秒的时间处于无效但仍然占用资源的状态。\n\n---\n\n## 5. 为什么需要 Ticket，直接用一个布尔变量不行吗？\n\n考虑下面的情况。\n\n```text\n0s     Task A 注册定时器，10s 后超时，ticket = 42\n\n1s     Task A 被提前唤醒，第一次定时器失效\n\n2s     Task A 再次等待，20s 后超时，ticket = 43\n\n10s    第一次定时器到期\n\n22s    第二次定时器到期\n```\n\n如果只使用一个 `in_timer_list` 布尔变量，在第 10 秒时，Task A 确实又处于等待状态。\n\n此时旧的定时器可能错误地唤醒新一轮等待。\n\n使用 Ticket 后：\n\n```text\n旧事件 ticket = 42\n任务当前 ticket = 43\n\n42 != 43 → 忽略\n```\n\n因此，Ticket 实际上承担了区分不同轮次等待的作用。\n\n**后续任何优化都必须保留这种正确性保证。**\n\n---\n\n# 三、为什么 ArceOS 当初选择惰性删除？\n\n这一点对课程报告很重要。我们需要理解原有设计解决了什么问题。\n\n我查看了仓库的 Git 历史，发现了一个很有价值的提交。\n\n`d25a3e0`，引入了 per-CPU 运行队列和 CPU affinity 支持。\n\n在该提交之前，ArceOS 使用的是全局定时器堆，并且确实存在主动删除函数。\n\n```rust\npub fn cancel_alarm(task: &AxTaskRef) {\n    let mut timers = TIMER_LIST.lock();\n\n    task.set_in_timer_list(false);\n\n    timers.cancel(|t| Arc::ptr_eq(&t.0, task));\n}\n```\n\n而底层 `TimerList::cancel()` 的实现本质上是：\n\n```rust\nself.events.retain(|e| !condition(&e.event));\n```\n\n这意味着每次取消，都需要遍历整个堆。\n\n后来引入 per-CPU 定时器后，又出现了一个新问题。\n\n```text\nCPU 0                         CPU 1\n注册 Task A 的定时器\n保存 Event(A)\n                              Task A 在这里恢复运行\n                              尝试取消定时器\n```\n\n由于任务可能迁移，执行取消操作的 CPU 未必拥有对应的定时器堆。\n\n如果采用主动删除，就需要考虑：\n\n- 如何知道定时器原来注册在哪个 CPU？\n- 如何安全地访问另一个 CPU 的定时器堆？\n- 是否需要跨核锁或核间中断？\n- 如何避免与另一个 CPU 的到期处理发生竞争？\n\n惰性删除可以通过一次原子写完成逻辑取消，避免直接操作远端的定时器堆。\n\n| 维度 | 原来的主动删除 | 当前惰性删除 |\n|---|---|---|\n| 取消操作 | O(N) 级别遍历 | O(1) 原子写 |\n| 空间释放 | 及时 | 延迟到截止时间 |\n| 无效事件到期处理 | 无 | 有 |\n| 跨 CPU 取消 | 需要同步机制 | 相对简单 |\n| 开销主要发生位置 | 取消时 | 注册和未来到期时 |\n\n所以，我们真正值得研究的问题是：\n\n> **惰性删除节省的取消成本，在什么负载下会被后续的内存占用和到期处理成本抵消？**\n\n这个问题比单纯尝试将最小堆换成时间轮更有研究价值。\n\n---\n\n# 四、惰性删除可能造成哪些性能问题？\n\n我认为有四个主要问题，其中前面三个最值得作为实验重点。\n\n## 问题一：大量失效定时器堆积\n\n假设一个服务器不断处理请求，每个请求都设置 10 秒超时，但大多数请求只需要 10ms 就完成了。\n\n那么每次请求完成后，都会留下一个将在大约 9.99 秒后才被删除的无效定时器。\n\n假设：\n\n- 每秒注册定时器数量为 \\(\\lambda\\)。\n- 提前取消比例为 \\(p\\)。\n- 被取消事件从取消到原截止时间的平均剩余时间为 \\(R\\)。\n\n在负载稳定、到期处理能够及时跟上的情况下，堆中平均无效事件数量近似为：\n\n\\[\n\\boxed{N_{\\text{stale}}\\approx \\lambda p R}\n\\]\n\n举一个理论上的例子。\n\n假设每秒有 10,000 次定时等待，其中 90% 提前结束。\n\n| 平均剩余时间 | 预计滞留的无效事件 |\n|---:|---:|\n| 10ms | 90 |\n| 100ms | 900 |\n| 1s | 9,000 |\n| 10s | 90,000 |\n| 60s | 540,000 |\n\n这些是理论估算，尚未实测。\n\n这里有一个很有意思的现象。\n\n**即使系统中只有一个任务，只要它不断注册并提前取消定时器，也可能产生大量无效事件。**\n\n因此，定时器堆的大小可能远远超过当前正在等待的任务数量。\n\n### 可能带来的影响\n\n- 定时器堆本身占用更多内存。\n- 底层数组扩容产生内存分配与复制开销。\n- 更大的堆可能降低缓存局部性。\n- 有效事件的插入和弹出成本可能增加。\n\n不过需要注意，堆变大并不意味着每一次时钟中断都会显著变慢。没有事件到期时，检查堆顶仍然是 O(1)。\n\n我们需要分别测量堆积阶段和到期阶段。\n\n---\n\n## 问题二：大量失效事件集中到期，造成中断处理延迟\n\n**这是我最建议优先研究的 CPU 性能问题。**\n\n看一下实际的中断调用链。\n\n[axruntime/src/lib.rs 第 240–264 行](arceos/modules/axruntime/src/lib.rs#L240)：\n\n```text\n硬件时钟中断\n    │\n    ├── update_timer()\n    │\n    └── axtask::on_timer_tick()\n            │\n            ├── timers::check_events()\n            │       │\n            │       ├── expire_one()\n            │       ├── callback()\n            │       └── 不断循环直到没有到期事件\n            │\n            └── scheduler_timer_tick()\n```\n\n在 [api.rs 第 116–122 行](arceos/modules/axtask/src/api.rs#L116) 中可以发现，ArceOS 先处理定时器事件，然后才处理调度器的时钟逻辑。\n\n同时，`check_events()` 处于中断处理上下文，其循环没有设置单次处理数量上限。\n\n假设某一个时钟中断到来时，有 10,000 个已经失效的事件同时到期。\n\n```text\nTimer IRQ\n    │\n    ├── 弹出无效事件 1\n    ├── 检查 Ticket\n    ├── 释放 Arc\n    │\n    ├── 弹出无效事件 2\n    ├── 检查 Ticket\n    ├── 释放 Arc\n    │\n    ...\n    │\n    ├── 弹出无效事件 10000\n    ├── 检查 Ticket\n    ├── 释放 Arc\n    │\n    └── 继续调度器处理\n```\n\n虽然每次无效回调都很短，但每个事件仍然涉及：\n\n1. 读取当前时间。\n2. 最小堆弹出及重排。\n3. 原子读取任务 Ticket。\n4. 判断有效性。\n5. 释放 `Arc` 强引用。\n\n假设堆中有 \\(N\\) 个事件，其中 \\(K\\) 个在当前中断中到期，那么仅堆操作的最坏时间复杂度就可以达到：\n\n\\[\nO(K\\log N)\n\\]\n\n而且 `check_events()` 每次循环都会重新读取时间，处理期间新到期的事件也可能继续加入本次处理。\n\n### 为什么这可能非常严重？\n\n当前 [defconfig.toml](arceos/configs/defconfig.toml#L4) 中默认设置为：\n\n```toml\nticks-per-sec = 100\n```\n\n对应约 10ms 的时钟周期，最终以实际平台配置为准。\n\n如果某次定时器处理占据了较长时间，就可能导致：\n\n- 后续调度逻辑执行延迟。\n- 其他中断响应延迟。\n- 真正需要唤醒的任务被延迟。\n- 系统出现明显的尾延迟和抖动。\n\n因此，我们不能只观察整个程序运行了多少秒，还需要观察 **单次中断处理的 P99、P99.9 和最大耗时**。\n\n---\n\n## 问题三：无效定时器可能阻止已退出任务释放内存\n\n**这是我阅读代码后认为最值得深入挖掘的一个问题。**\n\n它可能比定时器堆自身的内存占用更加严重。\n\n前面我们看到：\n\n```rust\nstruct TaskWakeupEvent {\n    ticket_id: u64,\n    task: AxTaskRef,\n}\n```\n\n其中：\n\n```rust\nAxTaskRef = Arc<AxTask>\n```\n\n这意味着，只要一个无效定时器仍然存在，它就会继续持有对应任务对象的强引用。\n\n### ArceOS 如何回收已经退出的任务？\n\n在 [run_queue.rs 第 370–385 行](arceos/modules/axtask/src/run_queue.rs#L370)，退出任务会被放入 `EXITED_TASKS`，等待 GC 任务进行回收。\n\n接着看 [gc_entry() 第 579–602 行](arceos/modules/axtask/src/run_queue.rs#L579)。\n\n```rust\nif Arc::strong_count(&task) == 1 {\n    drop(task);\n} else {\n    EXITED_TASKS.with_current(|exited_tasks| {\n        exited_tasks.push_back(task)\n    });\n}\n```\n\n只有当 GC 自己是该任务对象的最后一个强引用持有者时，任务才会被真正释放。\n\n现在考虑这个场景。\n\n```text\nTask A 已经退出\n\n   EXITED_TASKS                失效定时器\n        │                          │\n        │ Arc                      │ Arc\n        └──────────┐    ┌──────────┘\n                   ▼    ▼\n                ┌──────────┐\n                │  Task A  │\n                │ 引用数 ≥2 │\n                │ 内核栈    │\n                │ 上下文    │\n                │ 其他资源  │\n                └──────────┘\n```\n\nGC 检查时发现引用计数大于 1，于是将这个任务重新放回退出队列。\n\n### 一个任务可能占用多少内存？\n\n默认配置为：\n\n```toml\ntask-stack-size = 0x40000\n```\n\n即每个默认大小的任务栈为 **256 KiB**。\n\n在 [task.rs 第 110–132 行](arceos/modules/axtask/src/task.rs#L110) 中可以看到任务创建时分配了任务栈，而 [TaskStack::drop()](arceos/modules/axtask/src/task.rs#L476) 才真正释放它。\n\n假设一批不同的短生命周期任务都曾经提前取消定时器并随后退出，按照默认栈大小估算：\n\n| 暂时无法回收的不同任务数 | 仅任务栈占用 |\n|---:|---:|\n| 10 | 2.5 MiB |\n| 50 | 12.5 MiB |\n| 100 | 25 MiB |\n| 200 | 50 MiB |\n| 400 | 100 MiB |\n\n而仓库 [Makefile](arceos/Makefile#L63) 中 QEMU 默认内存为 128 MiB。\n\n这里还没有计算内核、任务控制块、分配器和其他资源占用。\n\n需要区分两个场景：\n\n- 同一个任务留下 10,000 个失效事件，主要增加定时器节点和引用数量。\n- 10,000 个不同任务分别留下一个失效事件，可能同时延迟大量任务栈的回收。\n\n两种负载的内存影响完全不同。\n\n### 还有一个更隐蔽的问题\n\nGC 每轮扫描完毕后会执行：\n\n```rust\nWAIT_FOR_EXIT.current_ref_raw().wait();\n```\n\n而我在当前源码中找到的 GC 唤醒操作发生在其他任务退出时。\n\n这意味着，即使原来的无效定时器已经到期并释放了强引用，GC 也可能要等到下一次被唤醒，才会重新检查之前滞留的任务。\n\n因此，我们甚至可以研究三个不同的时间点：\n\n```text\n任务逻辑退出\n      │\n      │ 定时器仍然持有 Arc\n      ▼\n最后一个相关定时器被释放\n      │\n      │ 等待下一次 GC 扫描\n      ▼\n任务栈和任务对象真正释放\n```\n\n这是潜在的资源回收延迟。目前还不能直接断言它是永久性内存泄漏，需要通过实验确认。\n\n---\n\n## 问题四：多核环境下的原子操作竞争\n\n虽然定时器堆是 per-CPU 的，但是 Ticket 分配器仍然是全局的。\n\n```rust\nstatic TIMER_TICKET_ID: AtomicU64 = AtomicU64::new(1);\n```\n\n每次注册都会执行：\n\n```rust\nTIMER_TICKET_ID.fetch_add(1, Ordering::AcqRel);\n```\n\n如果多个 CPU 同时高频注册定时器：\n\n```text\nCPU 0 ──┐\nCPU 1 ──┤\nCPU 2 ──┼──► 全局 AtomicU64\nCPU 3 ──┘\n```\n\n就可能产生缓存一致性流量和原子操作竞争。\n\n另外，任务在其他 CPU 上更新 Ticket，原 CPU 在到期时读取，也可能造成跨核缓存访问开销。\n\n这一点可以作为扩展实验。考虑到 QEMU 对真实硬件缓存竞争的模拟存在局限，我建议先把单核下的内存问题和中断延迟研究清楚。\n\n---\n\n# 五、我还发现了一个非常适合构造实验的代码路径\n\n看 [wait_timeout_until() 第 135–166 行](arceos/modules/axtask/src/wait_queue.rs#L135)。\n\n简化后的逻辑如下。\n\n```rust\nlet deadline = wall_time() + dur;\n\nset_alarm_wakeup(deadline, curr.clone());\n\nloop {\n    if wall_time() >= deadline {\n        break;\n    }\n\n    if condition() {\n        timeout = false;\n        break;\n    }\n\n    rq.blocked_resched(wq);\n}\n\nself.cancel_events(curr, true);\n```\n\n注意它的执行顺序。\n\n**先注册定时器，再检查等待条件是否已经满足。**\n\n这意味着，如果调用：\n\n```rust\nwait_queue.wait_timeout_until(\n    Duration::from_secs(10),\n    || true\n);\n```\n\n理论上的执行过程为：\n\n```text\n注册定时器\n    ↓\n检查条件，发现已经成立\n    ↓\n无需阻塞，也无需任务切换\n    ↓\n将 Ticket 清零\n    ↓\n留下一个无效定时器\n```\n\n这是非常有用的实验入口。\n\n我们可以在几乎没有任务切换干扰的情况下，构造大量无效定时器，从而将定时器机制自身的开销和任务调度开销分离。\n\n不过这条路径还有一个需要审查的细节。它在取得 `NoPreemptIrqSave` 保护之前就注册了定时器，而 `percpu` 的 `with_current()` 主要提供禁抢占保护。正式设计高频压力测试时，需要先核对这里与本地时钟中断访问同一个堆的同步安全性，避免将潜在并发问题误判为性能现象。\n\n---\n\n# 六、我们应该如何设计实验？\n\n我建议先提出几个能够被验证或推翻的假设。\n\n| 假设 | 需要验证的问题 |\n|---|---|\n| H1 | 无效事件数量是否随注册频率、提前取消比例、剩余超时时间增长？ |\n| H2 | 无效事件堆积是否显著增加正常定时器操作的成本？ |\n| H3 | 无效事件集中到期是否显著增加中断处理时间和有效任务的唤醒延迟？ |\n| H4 | 无效事件持有的强引用是否显著延迟任务资源回收？ |\n| H5 | 全局 Ticket 分配是否限制多核扩展性？ |\n\n下面按照实验顺序展开。\n\n## 实验 0：原始机制的正确性验证\n\n在性能测试前，先保证我们能够准确观察原有行为。\n\n当前仓库的 [axtask/src/tests.rs](arceos/modules/axtask/src/tests.rs) 已有调度和等待队列测试，但没有覆盖这里关注的超时取消与旧事件失效场景。\n\n建议补充以下测试设计。\n\n| 测试场景 | 预期行为 |\n|---|---|\n| 正常超时 | 任务在截止时间后恢复，返回超时 |\n| 提前通知 | 任务提前恢复，返回未超时 |\n| 提前通知后等待旧事件到期 | 旧事件不能再次唤醒该任务 |\n| 连续多轮等待 | 前一轮事件不能干扰后一轮 |\n| 条件初始成立 | 立即返回，不能发生实际阻塞 |\n| 通知与超时接近同时发生 | 同一次阻塞不能重复进入就绪队列 |\n| 任务取消后退出 | 旧事件不能错误唤醒已退出任务 |\n\n这里还要区分 Ticket 匹配和真正成功唤醒。\n\n因为在 [run_queue.rs 第 470–505 行](arceos/modules/axtask/src/run_queue.rs#L470)，还存在一次通过原子状态转换完成的 `Blocked → Ready` 检查。\n\n后续统计应单独记录这两个阶段。\n\n---\n\n## 实验 1：高频取消导致的定时器堆积\n\n### 实验目的\n\n研究无效定时器数量如何增长，以及这种增长是否影响内存和注册性能。\n\n### 负载设计\n\n建议使用两种负载。\n\n**负载 A，条件立即满足。**\n\n单个任务反复执行前面提到的 `wait_timeout_until(..., || true)`，用于隔离定时器本身的注册和失效成本。\n\n**负载 B，真实的提前通知。**\n\n一个任务负责等待，另一个任务负责提前唤醒。\n\n```text\nTask A                  Task B\n\n注册 10s 超时\n进入等待\n                        notify_one()\n恢复运行\n取消定时器\n\n再次注册 10s 超时\n进入等待\n                        notify_one()\n恢复运行\n取消定时器\n...\n```\n\n通过握手确保 Task A 确实进入等待队列后再通知，避免通知丢失。使用 FIFO 时还要安排通知任务主动让出 CPU。\n\n负载 B 可以验证负载 A 中观察到的问题，在真正发生阻塞和任务切换时是否仍然成立。\n\n### 自变量\n\n| 参数 | 建议取值 |\n|---|---|\n| 注册次数 | 100、1,000、10,000、100,000，逐级增加 |\n| 超时时间 | 100ms、1s、5s、10s |\n| 提前取消比例 | 0%、25%、50%、75%、90%、100% |\n| 注册速率 | 固定速率与最大吞吐分别测量 |\n\n不需要一开始就做完整的参数笛卡尔积。先固定其他参数，单独扫描每一个变量。\n\n### 记录指标\n\n- 已注册事件数量。\n- 实际弹出事件数量。\n- 当前堆中事件数量。\n- 无效事件数量。\n- 峰值内存占用。\n- 单次注册平均耗时和 P99。\n- 每秒能够完成的等待操作数量。\n\n### 建议绘制的图\n\n1. 横轴为时间，纵轴为定时器堆大小。\n2. 横轴为超时时间，纵轴为峰值内存。\n3. 横轴为堆大小，纵轴为注册耗时。\n\n还应当将整个实验分为三个阶段。\n\n```text\n阶段一              阶段二              阶段三\n持续注册并取消       停止注册             等待原定时器到期\n     │                   │                    │\n     ▼                   ▼                    ▼\n观察堆积              观察资源滞留           观察清理和回收\n```\n\n如果只测第一阶段，很容易遗漏惰性删除真正发生的后续成本。\n\n---\n\n## 实验 2：集中到期导致的中断延迟\n\n这是我认为最关键的一组性能实验。\n\n### 实验目的\n\n回答一个非常具体的问题：\n\n> 系统中大量已经取消的定时器，是否会影响另一个完全正常的任务按时醒来？\n\n### 负载设计\n\n创建两类任务。\n\n**压力任务**负责生成大量已经取消的定时器。\n\n**探测任务**负责周期性睡眠和唤醒，记录实际唤醒精度。\n\n```text\n时间轴\n────────────────────────────────────────────►\n\n无效定时器 1                         ×\n无效定时器 2                         ×\n无效定时器 3                         ×\n...                                 ×\n无效定时器 N                         ×\n\n探测任务     ↑     ↑     ↑     ↑     ↑     ↑\n                                    │\n                                 重点观察\n```\n\n我们希望观察在大量无效事件到期的时刻，探测任务是否出现显著延迟。\n\n### 对照组设计\n\n| 实验组 | 失效事件数量 | 到期分布 |\n|---|---:|---|\n| Baseline | 0 | 无 |\n| Group A | 1,000 | 集中 |\n| Group B | 10,000 | 集中 |\n| Group C | 50,000 | 集中 |\n| Group D | 10,000 | 均匀分散 |\n| Group E | 50,000 | 均匀分散 |\n\n这里有一个实验设计上的关键细节。\n\n连续注册 10,000 个相同超时时长的定时器，不保证它们具有相同的绝对截止时间，因为注册过程本身也需要时间。\n\n所以集中到期组应当尽量对齐到同一个绝对截止时间，或者控制到同一个 tick 窗口，并记录实际的到期分布。\n\n为了避免相同截止时间下堆的弹出顺序影响结果，可以让探测任务的截止时间略晚于这批无效事件，同时落在同一个检查周期内。\n\n### 如何测量？\n\n最直观的指标是唤醒延迟：\n\n\\[\nL_{\\text{wake}}=T_{\\text{actual}}-T_{\\text{deadline}}\n\\]\n\n但这个指标还不够精确，因为它同时包含时钟粒度、定时器处理和任务调度的影响。\n\n建议未来记录以下时间点。\n\n```text\nT0    探测任务预期截止时间\nT1    本次时钟中断进入 check_events()\nT2    探测任务对应事件被弹出\nT3    探测任务成功进入 Ready 状态\nT4    探测任务实际恢复执行\n```\n\n这样可以把问题拆开。\n\n| 时间差 | 可能反映的开销 |\n|---|---|\n| T1 − T0 | 时钟周期粒度及中断进入延迟 |\n| T2 − T1 | 前面到期事件的处理成本 |\n| T3 − T2 | 有效回调及解除阻塞成本 |\n| T4 − T3 | 调度等待、剩余中断处理 |\n| T4 − T0 | 端到端唤醒延迟 |\n\n另外单独测量整个 `check_events()` 的持续时间。\n\n如果大量无效事件到期时，`T2 − T1` 和 `check_events()` 耗时明显上升，就能够比较有说服力地定位到定时器清理路径。\n\n如果主要增长的是 `T4 − T3`，就需要进一步分析调度器和当前任务负载。\n\n---\n\n## 实验 3：已退出任务的内存回收延迟\n\n这是我最推荐作为实验特色的一组内容。\n\n### 实验目的\n\n验证惰性删除是否会延长任务资源的生命周期，以及影响究竟有多大。\n\n### 对照组\n\n| 组别 | 任务行为 |\n|---|---|\n| A | 创建任务，直接退出 |\n| B | 创建任务，普通 `wait()`，提前通知后退出 |\n| C | 创建任务，`wait_timeout(1s)`，提前通知后退出 |\n| D | 创建任务，`wait_timeout(5s)`，提前通知后退出 |\n| E | 创建任务，`wait_timeout(10s)`，提前通知后退出 |\n\n每组创建相同数量、相同栈大小的任务，并控制创建速率。\n\n建议从 10、25、50、100 个任务开始，逐步提高规模。\n\n测试程序自身持有的任务句柄或 join 引用也必须及时释放，否则无法判断是定时器还是测试程序阻止了内存回收。\n\n### 需要观察的指标\n\n- 系统已经退出的任务数量。\n- 实际被析构的任务数量。\n- `EXITED_TASKS` 长度。\n- GC 重新放回队列的任务数量。\n- 任务强引用计数。\n- 系统 `used_bytes()`。\n- 任务退出到真正释放之间的时间。\n\n当前 [axalloc/src/lib.rs 第 178–196 行](arceos/modules/axalloc/src/lib.rs#L178) 已经提供了 `used_bytes()` 和 `available_bytes()` 等接口，后续可以利用。\n\n### 需要特别设计的一步\n\n在所有定时器到期之后，先观察一段没有新任务退出的时间，再主动安排一个额外的短任务退出，触发 GC。\n\n如果发现：\n\n```text\n所有定时器已经到期\n        ↓\n内存仍然没有明显下降\n        ↓\n额外创建一个任务并退出\n        ↓\n大量旧任务被回收\n```\n\n那么就可以进一步证明，内存回收延迟同时受到定时器强引用和 GC 唤醒机制的影响。\n\n这会形成一个很完整的跨模块分析。\n\n---\n\n## 实验 4：多核扩展性测试\n\n作为进阶实验，可以使用：\n\n| 参数 | 取值 |\n|---|---|\n| CPU 数量 | 1、2、4 |\n| 每核任务数 | 固定 |\n| 超时时间 | 固定 |\n| 取消比例 | 固定 |\n\n对比：\n\n- 总注册吞吐量。\n- 每核注册吞吐量。\n- Ticket 分配耗时。\n- 各 CPU 定时器堆大小。\n- 跨核唤醒数量。\n- 各 CPU 的中断处理耗时。\n\n建议同时比较固定总工作量和固定每核工作量。\n\n但这一项可以放到最后，避免多核调度、迁移和 QEMU 模拟开销让最初的实验难以解释。\n\n---\n\n# 七、我们后续应该在哪里埋点？\n\n现在不修改代码，但可以提前规划观测位置。\n\n| 位置 | 建议记录的内容 |\n|---|---|\n| `timers.rs::set_alarm_wakeup` | 注册数量、注册耗时 |\n| `wait_queue.rs::cancel_events` | Ticket 失效次数、取消耗时 |\n| `timers.rs::check_events` | 单次 tick 处理数量、总耗时 |\n| `TaskWakeupEvent::callback` | Ticket 匹配与不匹配次数 |\n| `run_queue.rs::put_task_with_state` | 真正成功解除阻塞的数量 |\n| `run_queue.rs::gc_entry` | 待回收任务数、回收成功数、重新入队数 |\n| `task.rs::Drop` | 任务实际析构时间 |\n| `axalloc` | 当前和峰值内存占用 |\n\n底层 `TimerList` 当前没有直接暴露 `len()` 和 `capacity()`。\n\n在原始惰性删除机制下，可以先通过计数器得到实际堆中事件数：\n\n\\[\nN_{\\text{heap}}=N_{\\text{set}}-N_{\\text{popped}}\n\\]\n\n后续如果引入主动清理，还需要减去主动删除的数量。\n\n另一个很重要的统计陷阱是 `cancel_events(curr, true)` 在正常超时之后也会被调用。所以不能直接把这个函数的调用次数当作提前取消次数。\n\n应当分别统计：\n\n- 注册次数。\n- 提前取消次数。\n- 正常到期次数。\n- Ticket 不匹配的无效回调次数。\n- Ticket 匹配但未成功解除阻塞的次数。\n- 实际成功唤醒次数。\n\n这样才能避免统计结果本身产生误导。\n\n---\n\n# 八、实验过程中需要控制哪些干扰因素？\n\n我建议第一轮统一使用以下条件，具体架构沿用你已经配置好的环境。\n\n| 配置 | 建议 |\n|---|---|\n| CPU | 单核 |\n| 构建模式 | release |\n| 调度器 | FIFO |\n| 功能 | `multitask`、`irq` |\n| 时钟频率 | 保持原始配置 |\n| 内存 | 固定 |\n| 日志 | warn 或更低输出量 |\n| 重复次数 | 每组至少 5 次，重要组增加重复次数 |\n\n还有几个特别需要避免的误区。\n\n### 1. 不能只测试 sleep\n\n普通 `sleep()` 的主要路径是注册定时器、阻塞、正常到期。\n\n它通常不会产生大量提前取消的事件，因此适合作为基础对照，难以单独暴露本次研究的问题。\n\n### 2. 不能直接拿普通 Mutex 压测代替\n\n我检查了当前仓库中的 Mutex 实现。\n\n[axstd/src/sync/mutex.rs 第 57 行](arceos/ulib/axstd/src/sync/mutex.rs#L57) 使用的是没有超时参数的等待：\n\n```rust\napi::ax_wait_queue_wait_until(\n    &self.wq,\n    || !self.is_locked(),\n    None\n);\n```\n\n普通锁竞争可能根本没有走到我们研究的定时器注册路径。\n\n### 3. 不能将等待队列开销全部归因于 Timer\n\n真正发生超时时，`cancel_events()` 还可能执行：\n\n```rust\nself.queue.lock().retain(|t| !curr.ptr_eq(t));\n```\n\n这个操作本身会遍历等待队列。\n\n如果同时有大量任务在同一个等待队列中正常超时，`WaitQueue` 的线性清理可能成为另一个性能瓶颈。\n\n因此需要通过独立等待队列、单任务测试等方式进行隔离。\n\n### 4. 不要在关键路径中逐事件打印\n\n特别是中断处理期间。\n\n串口输出可能远远超过实际定时器操作的成本。建议使用预先分配的计数器、直方图或采样缓冲区，在实验结束后统一输出。\n\n### 5. 区分时钟精度和定时器处理性能\n\n默认约 10ms 的检查周期，本身就会造成一定的唤醒偏差。\n\n持续时间测量建议使用 [axhal::time](arceos/modules/axhal/src/time.rs) 提供的单调时钟接口，并通过空载组和相同 tick 相位的对照排除基础误差。\n\n---\n\n# 九、根据不同实验结果，可以考虑哪些优化？\n\n现阶段我建议保留多个候选方向，等结果出来后再决定。\n\n## 方向一：减少不必要的定时器注册\n\n针对 `wait_timeout_until()`。\n\n当前流程：\n\n```text\n注册定时器\n    ↓\n检查条件\n    ↓\n条件满足\n    ↓\n取消定时器\n```\n\n可以研究将注册推迟到确认确实需要阻塞之后。\n\n```text\n检查条件和截止时间\n    ↓\n条件已满足 ──► 直接返回\n    │\n    ▼\n确实需要等待\n    ↓\n注册定时器并阻塞\n```\n\n优点是改动相对局部，可以直接消除一类无效事件。\n\n难点是必须保证条件检查、等待队列入队、定时器注册之间的同步正确性，同时保持原有超时语义。\n\n适用于大量条件初始满足的场景。\n\n---\n\n## 方向二：阈值触发的批量清理\n\n保留原有惰性删除机制，同时增加一定程度的主动回收。\n\n例如，当检测到失效事件积累到某个程度时，批量清理。\n\n```text\n堆中事件\nV  X  X  V  X  X  X  V  X  X\n\nV = 有效\nX = 失效\n\n达到清理条件\n      ↓\n\nV  V  V\n```\n\n候选触发条件可以包括：\n\n- 堆大小超过某个阈值。\n- 累计取消次数达到一定数量。\n- 估计无效事件比例过高。\n- 系统进入空闲阶段。\n\n优点是可以兼顾低成本取消和内存回收。\n\n缺点是清理本身仍然需要时间，如果直接在中断上下文进行大规模遍历，可能引入新的延迟尖峰。还需要解决 per-CPU 统计和远端取消的归属问题。\n\n**如果实验发现失效事件堆积和集中到期是主要瓶颈，我会优先研究这一方向。**\n\n---\n\n## 方向三：带索引的最小堆（Indexed Heap）\n\n为每个定时器维护其在堆中的位置。\n\n```text\nTicket ID       Heap Index\n   42      →        3\n   67      →        1\n   89      →        5\n```\n\n取消时直接定位该事件，通过交换和堆调整删除。\n\n| 操作 | 普通最小堆主动删除 | Indexed Heap |\n|---|---:|---:|\n| 查找指定事件 | O(N) | 使用直接索引时 O(1) |\n| 删除并调整 | 需遍历和维护堆 | O(log N) |\n| 额外空间 | 较少 | O(N) 索引 |\n| 取消后释放资源 | 立即 | 立即 |\n\n该方案能够从数据结构层面解决任意删除的问题。\n\n但实现复杂度更高，尤其要处理堆节点交换、索引更新、任务迁移、跨 CPU 删除与到期竞争。\n\n---\n\n## 方向四：减少无效事件对任务资源的持有\n\n如果实验 3 证明任务栈滞留是主要内存问题，就可以考虑改变 `TaskWakeupEvent` 对任务的引用管理方式。\n\n例如研究：\n\n- 对适合的超时等待事件使用 `Weak` 引用。\n- 将定时器有效性信息和完整任务对象分离。\n- 提前取消时释放事件持有的任务强引用。\n- 改善 GC 的重新检查机制。\n\n这里需要格外谨慎。\n\n普通 `sleep_until()` 会直接将任务设置为 `Blocked`，它没有像 `WaitQueue` 那样额外持有一份任务引用。\n\n如果简单地将所有 `Arc` 替换成 `Weak`，可能导致某些仍在睡眠中的任务失去必要的生命周期保障。\n\n因此，这个优化需要先分析清楚不同阻塞路径中的所有权。\n\n---\n\n## 方向五：时间轮（Timing Wheel）\n\n如果实验最终表明，即使解决了无效事件问题，大量有效定时器的堆操作仍然占据显著开销，再考虑时间轮。\n\n```text\n            0\n       7         1\n    6               2\n       5         3\n            4\n```\n\n将不同截止时间的定时器放入不同时间槽中，在每次时钟推进时处理对应槽。\n\n优点是可以在合适的实现下实现接近常数时间的插入和取消操作。\n\n但需要额外考虑：\n\n- 定时器精度。\n- 超长超时的处理。\n- 时间槽冲突。\n- 多级时间轮。\n- 大量事件集中在一个槽内的问题。\n\n时间轮本身也无法自动解决失效事件继续持有任务强引用的问题。\n\n所以我建议将它保留为进一步优化方向。\n\n---\n\n# 十、最终如何根据数据做决策？\n\n| 观察到的实验结果 | 可能的主要瓶颈 | 优先研究方向 |\n|---|---|---|\n| 条件初始满足时产生大量无效注册 | 注册时机过早 | 延迟注册 |\n| 堆大小随超时时间快速增长 | 无效事件长期滞留 | 批量清理 |\n| 中断耗时 P99 随集中到期数量增长 | 无效事件集中弹出 | 提前清理、分摊清理开销 |\n| 任务退出后内存长期无法回落 | Arc 强引用延迟资源释放 | 引用生命周期管理 |\n| 定时器到期后仍要等下一次任务退出才能释放内存 | GC 唤醒机制 | 改善 GC 触发条件 |\n| 正常有效事件的堆操作也非常昂贵 | 数据结构本身 | Indexed Heap、时间轮 |\n| 多核吞吐扩展性较差 | 全局原子竞争或跨核访问 | 分散 Ticket 分配、减少跨核访问 |\n| 正常超时慢，提前取消反而快 | WaitQueue 遍历或调度开销 | 进一步拆分等待队列和调度路径 |\n\n甚至有一种可能，实测发现当前惰性删除在绝大多数合理负载下已经表现很好，只有极端场景容易退化。\n\n这同样是有价值的实验结论，可以进一步确定原实现的适用范围，以及优化是否值得引入额外复杂度。\n\n---\n\n# 十一、我建议我们最终把实验聚焦在哪里？\n\n结合课程要求和当前实现，我最推荐以下两条主线。\n\n### 主线 A：惰性删除对中断处理和任务唤醒延迟的影响\n\n```text\n大量提前取消\n      ↓\n无效定时器积累\n      ↓\n集中到期\n      ↓\n中断处理时间增长\n      ↓\n正常任务唤醒延迟\n```\n\n### 主线 B：惰性删除对任务生命周期和内存回收的影响\n\n```text\n任务提前取消定时器\n      ↓\n失效事件继续持有任务 Arc\n      ↓\n任务退出\n      ↓\nGC 无法立即回收任务\n      ↓\n任务栈等资源滞留\n```\n\n这两条主线共享同一个根本原因，但分别影响时间性能和空间性能，也能够展示对 ArceOS 多个内核模块的理解。\n\n按照课程综合实验的要求，可以组织成以下阶段。\n\n| 阶段 | 工作内容 |\n|---|---|\n| 第一阶段 | 阅读源码，分析现有机制和历史设计 |\n| 第二阶段 | 正确性测试、添加观测指标 |\n| 第三阶段 | 原始版本性能测试，复现问题 |\n| 第四阶段 | 分析数据，定位主要瓶颈 |\n| 第五阶段 | 选取一个或两个针对性优化方案 |\n| 第六阶段 | 相同负载下进行优化前后对比和正确性回归 |\n| 第七阶段 | 总结收益、代价、适用场景和局限性 |\n\n我尤其看好 **任务强引用与 GC 回收延迟** 这个切入点。它把一个看似简单的定时器数据结构优化问题，延伸到了内核任务生命周期管理，具有比较好的分析深度。\n\n另外，我注意到当前 Git 仓库根目录下的原始文件已经整体移动到了 `arceos/` 子目录，Git 将其显示为原路径删除、新目录未跟踪。我核对了几个核心源码文件，内容与当前 `8d2e6f9` 提交一致，没有处理这些已有的目录变化。\n\n**目前停留在源码分析和实验设计阶段。环境尚未实际验证，也没有开始任何实验。**"
+    },
+    {
+      "id": 6,
+      "turn_id": 2,
+      "timestamp": "2026-12-18T16:02:24.595+08:00",
+      "role": "user",
+      "kind": "prompt",
+      "content": "我移动了文件架构。我们新补的文档可以集成在根目录arceos，那样方便管理。我认为应该先通过测试，定位一下问题的表现，然后我们排一下优化的优先级，挑选部分进行优化。所以目前的第一步是一个针对当前源码的测试，详细的分析报告应该在我们确认问题后进行。我们先针对目前的惰性删除机制做一些测试，看看失效事件在不同超时时长、提前唤醒比例和并发规模下的积累情况，以及是否会影响正常的堆操作、时钟中断处理延迟、已退出任务及其内核栈的回收和 GC 效率。先结合源码设计具体的测试方案，明确控制变量、对照组和观测指标，写入 `docs/测试设计.md`。"
+    },
+    {
+      "id": 7,
+      "turn_id": 2,
+      "timestamp": "2026-12-18T16:02:39.379+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我先确认你调整后的目录结构和现有文档，再对照源码把各组测试的变量、对照、测量位置和判读方法写进 `docs/测试设计.md`。这一步只写测试方案，不改内核代码，也不启动实验。"
+    },
+    {
+      "id": 8,
+      "turn_id": 2,
+      "timestamp": "2026-12-18T16:03:41.378+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "已确认根目录 `docs/测试设计.md` 是空白占位文件，定时器、调度器和配置与当前提交一致。方案里会把注册速率单独控制住，因为并发任务增多、提前唤醒变多，都可能让同一段时间内注册的事件更多，直接比较堆大小容易误判。"
+    },
+    {
+      "id": 9,
+      "turn_id": 2,
+      "timestamp": "2026-12-18T16:04:57.674+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "文档已写入计数规则和正确性用例。一个关键区别是，任务收到通知后，要等它重新运行才会清零票据。如果旧事件先被弹出，这次通知就没有留下失效节点。接下来会分别设计“堆里有旧事件”和“旧事件正在集中到期”两组对照。"
+    },
+    {
+      "id": 10,
+      "turn_id": 2,
+      "timestamp": "2026-12-18T16:06:28.529+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "堆操作和中断测试已分开设计。中断组会固定旧事件总数，只改变到期分布，同时记录中断何时进入、探测事件何时弹出、任务何时恢复。接下来会把 GC 回收拆成两个问题，分别看旧引用何时释放，以及释放后 GC 何时再次扫描。"
+    },
+    {
+      "id": 11,
+      "turn_id": 2,
+      "timestamp": "2026-12-18T16:08:22.767+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "六组测试方案已写入文档。我还补了一组对照，固定 32 个任务和 32 次取消，比较旧事件集中引用一个任务与分别引用 32 个任务时的回收差异。现在核对文档链接、参数和计数公式。"
+    },
+    {
+      "id": 12,
+      "turn_id": 2,
+      "timestamp": "2026-12-18T16:08:39.885+08:00",
+      "role": "assistant",
+      "kind": "final_answer",
+      "content": "已完成 [docs/测试设计.md](docs/测试设计.md)，按照当前源码设计了六组测试。\n\n| 编号 | 测试内容 |\n|---|---|\n| T0 | 惰性删除的正确性与事件计数验证 |\n| T1 | 不同超时时长、提前唤醒比例、并发规模下的失效事件积累 |\n| T2 | 失效事件对正常堆操作性能的影响 |\n| T3 | 集中到期对时钟中断和任务唤醒延迟的影响 |\n| T4 | 已退出任务及其内核栈的回收延迟 |\n| T5 | GC 重复扫描、回队率及回收效率 |\n\n每组均明确了**实验目的、控制变量、参数取值、对照组、源码观测位置、指标和结果判读方法**。\n\n首轮暂定使用 RISC-V QEMU 单核 FIFO 环境，优先隔离定时器自身的影响。文档还安排了小规模预实验，确认测量方法可靠后再扩大测试范围。\n\n本次仅修改了测试设计文档，已核对源码引用和文档链接。尚未修改内核代码、执行实验或确定优化优先级。"
+    },
+    {
+      "id": 13,
+      "turn_id": 3,
+      "timestamp": "2026-12-18T16:11:50.780+08:00",
+      "role": "user",
+      "kind": "prompt",
+      "content": "我希望针对性能的试验能用数据产生直观的可视化结果。"
+    },
+    {
+      "id": 14,
+      "turn_id": 3,
+      "timestamp": "2026-12-18T16:11:55.315+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我会把可视化纳入测试设计，给每组性能实验配上要回答的问题、图形、坐标轴和需要保存的原始数据。当前还没有实测数据，这一步只完善方案，不画模拟结果。"
+    },
+    {
+      "id": 15,
+      "turn_id": 3,
+      "timestamp": "2026-12-18T16:12:47.084+08:00",
+      "role": "assistant",
+      "kind": "final_answer",
+      "content": "目前尚未修改文档。后续可以将热力图、堆操作耗时曲线、中断延迟时序图、内存回收阶梯图和 GC 效率对比图纳入测试设计，统一由实测数据生成。"
+    },
+    {
+      "id": 16,
+      "turn_id": 4,
+      "timestamp": "2026-12-18T16:19:46.453+08:00",
+      "role": "user",
+      "kind": "prompt",
+      "content": "目前的测试设计有点过于复杂了，考虑到这是一个以组件优化为主要目的的课程实验，我们不需要对所有潜在性能问题都展开深入分析。保留并适当精简 T0、T1、T3、T4，删除 T2 和 T5，T1 可以考虑加入任务提前返回后立即发起下一次等待的连续请求场景。重点是用尽可能简单、可靠的实验暴露现有机制的问题，并保证这套测试后续可以直接复用于优化前后的对比。先修改测试设计文档吧"
+    },
+    {
+      "id": 17,
+      "turn_id": 4,
+      "timestamp": "2026-12-18T16:19:50.207+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我会把 `docs/测试设计.md` 收敛到 T0、T1、T3、T4，给 T1 加上提前返回后立即再等的场景。每组只保留必要的对照、指标和图表，并写清优化前后怎么用同一套负载复测。"
+    },
+    {
+      "id": 18,
+      "turn_id": 4,
+      "timestamp": "2026-12-18T16:20:25.295+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我会把优化前后的对照固定在相同的请求数、通知顺序和截止时间安排上。这样即使优化后失效事件大幅减少，测试也能直接复用。T1 的连续请求还会记录整批完成时间，方便看出减少积累是否增加了等待路径的开销。"
+    },
+    {
+      "id": 19,
+      "turn_id": 5,
+      "timestamp": "2026-12-18T16:21:12.529+08:00",
+      "role": "user",
+      "kind": "prompt",
+      "content": "继续，注意目前不需要实现优化，只需要筛选测试设计，方便后续比较。"
+    },
+    {
+      "id": 20,
+      "turn_id": 5,
+      "timestamp": "2026-12-18T16:21:20.056+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "继续。这次只改 `docs/测试设计.md`，保留四组测试和前后对比所需的数据，不实现优化，也不运行实验。"
+    },
+    {
+      "id": 21,
+      "turn_id": 5,
+      "timestamp": "2026-12-18T16:22:21.027+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "文档已从 209 行精简到 74 行。T1 的定速和连续请求都用 256 次等待，T3 复用连续请求来制造集中到期，T4 只保留两组短任务对照。我再核对一次源码链接和时间设置。"
+    },
+    {
+      "id": 22,
+      "turn_id": 5,
+      "timestamp": "2026-12-18T16:22:44.635+08:00",
+      "role": "assistant",
+      "kind": "final_answer",
+      "content": "已精简 [docs/测试设计.md](docs/测试设计.md)，从 209 行缩减至 74 行。\n\n| 保留测试 | 核心内容 | 可视化 |\n|---|---|---|\n| T0 | 验证等待、提前唤醒和连续等待的正确性 | 通过情况表 |\n| T1 | 不同超时时长、唤醒比例、并发规模及连续请求下的失效事件积累 | 柱状图、积累曲线 |\n| T3 | 集中到期对中断处理和正常唤醒的影响 | 时序对照图 |\n| T4 | 已退出任务及内核栈的回收延迟 | 内存回收阶梯图 |\n\n已删除 T2 和 T5，并明确后续优化前后采用**相同的请求负载、测试参数、数据格式和绘图方式**，方便直接比较。\n\n目前仅修改了测试设计文档，没有实现测试代码、运行实验或进行优化。"
+    },
+    {
+      "id": 23,
+      "turn_id": 6,
+      "timestamp": "2026-12-18T16:28:25.290+08:00",
+      "role": "user",
+      "kind": "prompt",
+      "content": "我们的测试代码放在根目录/test？"
+    },
+    {
+      "id": 24,
+      "turn_id": 6,
+      "timestamp": "2026-12-18T16:28:33.653+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我先只读核对一下 ArceOS 的 Makefile 和 Cargo 工作区配置，确认根目录 `test/` 下的测试程序能怎么接入构建。"
+    },
+    {
+      "id": 25,
+      "turn_id": 6,
+      "timestamp": "2026-12-18T16:28:53.133+08:00",
+      "role": "assistant",
+      "kind": "final_answer",
+      "content": "对，建议将测试代码放在仓库根目录的 `test/`，与 `arceos/` 和 `docs/` 平级。\n\n```text\narceos-timer-lab/\n├── arceos/                 # ArceOS 内核源码\n├── docs/                   # 实验文档\n└── test/\n    ├── Cargo.toml\n    ├── src/\n    │   ├── main.rs         # 测试入口\n    │   ├── common.rs       # 公共测试工具\n    │   ├── t0.rs           # 正确性测试\n    │   ├── t1.rs           # 失效事件积累\n    │   ├── t3.rs           # 集中到期延迟\n    │   └── t4.rs           # 任务资源回收\n    ├── scripts/\n    │   ├── run.py          # 自动运行、采集数据\n    │   └── plot.py         # 数据可视化\n    └── results/\n        ├── baseline/       # 优化前数据及图表\n        └── optimized/      # 优化后数据及图表\n```\n\n我核对了 [ArceOS README](arceos/README.md#L119)，它原生支持在源码目录外构建独立应用。后续可以从仓库根目录运行：\n\n```bash\nmake -C arceos A=\"$(pwd)/test\" ARCH=riscv64 SMP=1 run\n```\n\n**代码职责划分建议：**\n\n- `test/` 负责生成测试负载、收集数据、绘制图表。\n- `arceos/` 只添加必要的、可关闭的内核观测点，以及后续真正的优化代码。\n- `docs/` 负责记录设计、结果和分析。\n\n这样优化前后可以完全复用同一套测试程序，也方便最终展示我们对原始内核做了哪些修改。\n\n目前尚未创建目录或修改文件。"
+    },
+    {
+      "id": 26,
+      "turn_id": 7,
+      "timestamp": "2026-12-18T16:30:21.234+08:00",
+      "role": "user",
+      "kind": "prompt",
+      "content": "ok，请按照当前计划完成测试代码"
+    },
+    {
+      "id": 27,
+      "turn_id": 7,
+      "timestamp": "2026-12-18T16:30:25.252+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我会按 `docs/测试设计.md` 在根目录 `test/` 实现四组测试、数据采集和绘图脚本，在 `arceos/` 里只加可关闭的观测点。先核对当前文件和工具链，再用 QEMU 验证测试能运行、数据能出图，不改惰性删除策略。"
+    },
+    {
+      "id": 28,
+      "turn_id": 7,
+      "timestamp": "2026-12-18T16:31:29.089+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "测试应用已放到根目录 `test/`，会直接引用当前 `arceos/` 源码。我把绘图依赖装在 `test/.venv`，构建产物也会留在 `test/` 下。内核观测点用独立的 `timer-probe` 开关控制，普通构建默认关闭。"
+    },
+    {
+      "id": 29,
+      "turn_id": 7,
+      "timestamp": "2026-12-18T16:33:41.848+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "T0 已按实际的 `Blocked → Ready` 状态转换计数。T1 也会区分“通知后仍留在堆里”和“已经到期弹出”两种情况，避免把正常超时算成失效事件。接下来接入集中到期和任务栈回收测试。"
+    },
+    {
+      "id": 30,
+      "turn_id": 7,
+      "timestamp": "2026-12-18T16:35:54.659+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "四组测试的快速版已经在 QEMU 跑通。T0 三项断言都通过了，T3 捕获到同一轮弹出 2048 个旧事件，T4 也记录到了任务退出、栈释放和辅助任务退出的时间。接下来我会用完整的 256 次请求验证采集脚本，检查每轮数据能否复算出图表。"
+    },
+    {
+      "id": 31,
+      "turn_id": 7,
+      "timestamp": "2026-12-18T16:37:55.648+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "完整基线已开始按计划独立启动三次。采集脚本会检查每组请求是否齐全、提前返回数量是否正确、探测任务是否只唤醒一次，以及栈归还是否晚于任务退出。快速版的串口记录已经通过这些检查。"
+    },
+    {
+      "id": 32,
+      "turn_id": 7,
+      "timestamp": "2026-12-18T16:40:17.473+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "第一轮完整数据已通过校验。同样是 500 ms 超时、256 次提前返回，定速组的失效事件峰值为 11，连续请求组为 256。另两轮还在复测。我也在单独检查关闭 `timer-probe` 后，普通 ArceOS 应用能否正常编译。"
+    },
+    {
+      "id": 33,
+      "turn_id": 7,
+      "timestamp": "2026-12-18T16:42:02.737+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "前两轮完整测试都通过了，关闭观测开关的普通应用也通过了编译检查。我用两轮原版数据验证了双版本对比脚本，还确认它能拒绝缺请求、缺中断记录或日志截断的输入。第三轮正在运行，没有切换到任何优化实现。"
+    },
+    {
+      "id": 34,
+      "turn_id": 7,
+      "timestamp": "2026-12-18T16:43:01.230+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "最后一轮已进入收尾阶段。我核对了运行清单里的 24 个源码和配置文件校验值，以及 QEMU 实际加载的镜像。三轮结束后会用同一份原始日志重新生成 CSV 和四张图，再检查图中的数值。"
+    },
+    {
+      "id": 35,
+      "turn_id": 7,
+      "timestamp": "2026-12-18T16:44:10.957+08:00",
+      "role": "assistant",
+      "kind": "final_answer",
+      "content": "已按照测试设计完成全部测试代码，并在 **RISC-V QEMU 单核环境下完成三轮完整基线测试**。未实现任何定时器优化。\n\n## 1. 测试代码\n\n代码位于根目录 [test/](test/)，包括：\n\n- [T0 正确性测试](test/src/t0.rs)\n- [T1 失效事件积累](test/src/t1.rs)\n- [T3 集中到期与中断延迟](test/src/t3.rs)\n- [T4 任务及内核栈回收](test/src/t4.rs)\n- [自动运行脚本](test/scripts/run.py) 和 [可视化脚本](test/scripts/plot.py)\n- [运行说明](test/README.md)\n\n内核新增的观测点由 `timer-probe` 特性控制，默认关闭。关闭后的普通应用也已通过编译检查。\n\n## 2. 初步实测结果\n\n以下为三轮测试的中位数。\n\n| 测试 | 实测结果 | 可视化 |\n|---|---|---|\n| T0 | 三轮全部通过 | [测试记录](test/results/baseline/20261218-163723/t0.csv) |\n| T1 | 500ms 超时下，定速请求失效事件峰值为 11，连续请求达到 256 | [积累曲线](test/results/baseline/20261218-163723/t1.png) |\n| T3 | 2048 个失效事件集中到期时，最大时钟回调耗时从 158μs 增至 3521μs | [性能对比](test/results/baseline/20261218-163723/t3.png) · [中断时序](test/results/baseline/20261218-163723/t3_timeline.png) |\n| T4 | 32 个任务退出 2.4s 后仍滞留 8 MiB 内核栈，辅助任务退出触发 GC 后释放 | [回收曲线](test/results/baseline/20261218-163723/t4.png) |\n\n[完整原始数据及图表](test/results/baseline/20261218-163723/) · [汇总 CSV](test/results/baseline/20261218-163723/summary.csv)\n\n目前三个性能问题均观察到了可重复的现象。具体耗时包含 QEMU 和观测代码的开销。\n\n## 3. 后续复测\n\n在仓库根目录执行：\n\n```bash\n# 快速测试\npython3 test/scripts/run.py --quick\n\n# 完整基线测试\npython3 test/scripts/run.py --label baseline\n\n# 后续完成优化后复测\npython3 test/scripts/run.py --label optimized\n```\n\n脚本支持自动采集、生成 CSV、绘图和双版本对比。双版本对比功能已使用两轮原版数据验证。\n\n目前保留原有测试设计和其他课程文档，尚未撰写详细分析报告，也没有确定优化方案。"
+    },
+    {
+      "id": 36,
+      "turn_id": 8,
+      "timestamp": "2026-12-18T16:44:11.253+08:00",
+      "role": "user",
+      "kind": "prompt",
+      "content": "并进行初步测试"
+    },
+    {
+      "id": 37,
+      "turn_id": 8,
+      "timestamp": "2026-12-18T16:44:16.283+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "上一轮已经完成三次完整基线测试。我会再独立跑一次快速测试，核对四组用例、CSV 和图表，并把这次缩小请求量的结果与完整基线分开报告。"
+    },
+    {
+      "id": 38,
+      "turn_id": 8,
+      "timestamp": "2026-12-18T16:45:16.331+08:00",
+      "role": "assistant",
+      "kind": "final_answer",
+      "content": "已完成新一轮初步测试，T0、T1、T3、T4 全部运行成功，CSV 和四张可视化图表均已生成并校验。\n\n### T0 正确性\n\n自然超时、提前通知、连续两轮等待，三项均通过。\n\n### T1 失效事件积累\n\n| 测试变量 | 取值 | 失效事件峰值 |\n|---|---|---|\n| 超时时长 | 100 / 500 / 1000 ms | 3 / 11 / 21 |\n| 提前唤醒比例 | 0% / 50% / 100% | 0 / 6 / 11 |\n| 并发任务数 | 1 / 4 / 16 | 11 / 12 / 16 |\n| 连续请求 | 32 次 | 32 |\n\n### T3 集中到期\n\n| 失效事件数 | 最大中断回调耗时 | 正常任务唤醒偏差 |\n|---:|---:|---:|\n| 0 | 149 μs | 4.54 ms |\n| 256 | 622 μs | 4.12 ms |\n| 2048 | 3766 μs | 10.10 ms |\n\n### T4 内核栈回收\n\n32 个任务退出后，普通等待组约 0.22 ms 内完成栈回收。超时等待组在 2.4 秒后仍滞留 **8 MiB**，直到辅助任务退出触发 GC 才完成回收。\n\n### 可视化结果\n\n[失效事件积累](test/results/preliminary/20261218-164421-quick/t1.png) · [中断性能](test/results/preliminary/20261218-164421-quick/t3.png) · [中断时序](test/results/preliminary/20261218-164421-quick/t3_timeline.png) · [内存回收](test/results/preliminary/20261218-164421-quick/t4.png)\n\n本轮采用快速模式，T1 每组 32 次请求。结果与此前三轮完整基线测试的主要现象一致。\n\n**目前可以确认失效事件积累、集中清理开销和任务资源回收延迟均能够复现。** 唤醒偏差存在一定波动，后续分析时需要结合多轮数据判断。\n\n尚未进行任何优化。"
+    },
+    {
+      "id": 39,
+      "turn_id": 9,
+      "timestamp": "2026-12-18T18:52:01.457+08:00",
+      "role": "user",
+      "kind": "prompt",
+      "content": "ok，下面基于目前的实验结果，请结合具体代码进行分析，看看我们优化的优先级"
+    },
+    {
+      "id": 40,
+      "turn_id": 9,
+      "timestamp": "2026-12-18T18:52:08.135+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我会把三轮完整基线和快速复测分开核对，再沿源码追到事件失效、到期处理和任务回收的位置，按实测影响、证据强度和改动风险排优先级。这一步只分析，不改代码或文档。"
+    },
+    {
+      "id": 41,
+      "turn_id": 9,
+      "timestamp": "2026-12-18T18:53:54.112+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "三轮基线记录的 24 个文件都和当前版本一致。逐次核对后，2048 个失效事件确实都在唤醒探测任务的那次中断里弹出。T4 也能分出两个阶段，分别是定时器持有任务引用，以及引用释放后 GC 等待下一次唤醒。"
+    },
+    {
+      "id": 42,
+      "turn_id": 9,
+      "timestamp": "2026-12-18T18:56:40.847+08:00",
+      "role": "assistant",
+      "kind": "final_answer",
+      "content": "结合目前的实验结果，我认为这次课程实验已经找到了两个比较明确、值得优化的问题。\n\n**第一优先级是减少失效定时事件的积累，降低集中到期时的中断处理开销。第二优先级是消除失效定时事件对已退出任务资源回收的阻碍。**\n\n这两个问题有共同的根源，因此我们有机会通过一次核心机制的改进，同时改善 T1、T3 和 T4 的表现。\n\n我重新核对了三轮完整基线的原始数据、快速复测结果和当前源码，实验记录中的源码校验值与当前版本一致。下面以三轮完整测试的中位数为主进行分析。\n\n---\n\n# 一、现有实现的问题出在哪里\n\n## 1. 定时事件的注册\n\n在 [wait_queue.rs:109](arceos/modules/axtask/src/wait_queue.rs#L109) 中，`wait_timeout()` 的核心逻辑可以简化为：\n\n```rust\nlet curr = crate::current();\nlet deadline = axhal::time::wall_time() + dur;\n\ncrate::timers::set_alarm_wakeup(deadline, curr.clone());\n\nrq.blocked_resched(self.queue.lock());\n\nlet timeout = curr.in_wait_queue();\nself.cancel_events(curr, true);\ntimeout\n```\n\n任务开始一次超时等待时，会同时进入两个数据结构。\n\n- `WaitQueue`，负责接收其他任务的主动通知。\n- `TimerList`，负责在截止时间到达时唤醒任务。\n\n两者中任意一个完成唤醒，另一个对应的事件就不再需要了。\n\n## 2. 定时事件的取消\n\n问题出现在 [wait_queue.rs:55](arceos/modules/axtask/src/wait_queue.rs#L55) 的 `cancel_events()` 中。\n\n```rust\nif curr.in_wait_queue() {\n    self.queue.lock().retain(|t| !curr.ptr_eq(t));\n    curr.set_in_wait_queue(false);\n}\n\n#[cfg(feature = \"irq\")]\nif _from_timer_list {\n    curr.timer_ticket_expired();\n}\n```\n\n这里两种唤醒路径的处理存在明显差异。\n\n| 唤醒原因 | 需要取消的事件 | 实际处理方式 |\n|---|---|---|\n| 自然超时 | 等待队列中的等待 | 从队列中实际删除 |\n| 提前通知 | 定时器中的事件 | 将任务的 ticket 置零 |\n\n继续看 [task.rs:360](arceos/modules/axtask/src/task.rs#L360)，忽略实验观测代码后，只剩下一次原子写操作。\n\n```rust\nself.timer_ticket_id.store(0, Ordering::Release);\n```\n\n因此，提前唤醒时取消定时事件的直接开销非常低，为 \\(O(1)\\)。\n\n但这个事件仍然存在于定时器堆中，并且继续持有任务的强引用。\n\n## 3. 失效事件的实际清理\n\n在 [timers.rs:19](arceos/modules/axtask/src/timers.rs#L19) 中，定时事件的定义如下。\n\n```rust\nstruct TaskWakeupEvent {\n    ticket_id: u64,\n    task: AxTaskRef,\n}\n```\n\n直到事件到期，在 [timers.rs:56](arceos/modules/axtask/src/timers.rs#L56) 的 `check_events()` 中，它才会被实际取出。\n\n```rust\nloop {\n    let now = wall_time();\n\n    let event = unsafe {\n        TIMER_LIST.current_ref_mut_raw()\n    }\n    .expire_one(now);\n\n    if let Some((_deadline, event)) = event {\n        event.callback(now);\n    } else {\n        break;\n    }\n}\n```\n\n随后进入 `callback()`，检查 ticket。\n\n```rust\nif self.task.timer_ticket() != self.ticket_id {\n    return;\n}\n```\n\n此时即使发现事件已经失效，读取时间、检查堆顶、弹出事件等操作也已经执行完毕。\n\n整个机制可以概括成下面这条路径。\n\n```text\n              wait_timeout()\n                     │\n              注册定时事件\n                     │\n                提前被唤醒\n                     │\n                ticket 置零\n                     │\n        ┌────────────┴────────────┐\n        │                         │\n   定时事件继续留在堆中       继续持有任务强引用\n        │                         │\n   新的等待继续注册事件        任务退出后无法析构\n        │                         │\n   大量失效事件积累           内核栈无法释放\n        │                         │\n   时钟中断中集中清理          等待后续 GC 扫描\n        │                         │\n      T1、T3                     T4\n```\n\n这也是后续确定优化优先级的依据。\n\n---\n\n# 二、T1 分析：失效事件积累是否严重\n\n[查看 T1 实验图表](test/results/baseline/20261218-163723/t1.png)\n\n## 1. 超时时长的影响\n\n单任务、每 50 ms 发起一次请求、全部提前唤醒。\n\n| 超时时长 | 第一次 | 第二次 | 第三次 | 失效事件峰值 |\n|---:|---:|---:|---:|---:|\n| 100 ms | 3 | 3 | 3 | **3** |\n| 500 ms | 11 | 11 | 11 | **11** |\n| 1000 ms | 21 | 21 | 21 | **21** |\n\n结果非常稳定。\n\n可以建立一个简单的近似模型。设：\n\n- \\(\\lambda\\) 为单位时间内发起的等待请求数量。\n- \\(p\\) 为提前唤醒比例。\n- \\(T\\) 为超时时长。\n- \\(t\\) 为提前唤醒前实际等待的时间。\n\n在请求速率相对稳定的情况下，失效事件的平均积累量大致满足：\n\n\\[\nS \\approx \\lambda p(T-t)\n\\]\n\n当前测试中，提前通知几乎立即发生，因此可以进一步近似为：\n\n\\[\nS \\approx \\lambda pT\n\\]\n\n例如超时时间为 500 ms，每秒发起 20 次请求，全部提前返回。\n\n\\[\nS \\approx 20\\times1\\times0.5=10\n\\]\n\n实测峰值为 11，与预期接近。峰值还会受到时钟中断周期和请求到达时机的影响。\n\n这说明失效事件的积累具有很强的可预测性。\n\n## 2. 提前唤醒比例的影响\n\n固定超时时长为 500 ms，每 50 ms 发起一次请求。\n\n| 提前唤醒比例 | 失效事件峰值 |\n|---:|---:|\n| 0% | 0 |\n| 50% | 6 |\n| 100% | 11 |\n\n同样符合前面的模型。\n\n不过这里有一个值得注意的细节。我进一步检查了 [request.csv](test/results/baseline/20261218-163723/request.csv) 中每次请求返回后的堆状态。\n\n| 提前唤醒比例 | 采样到的最大事件总数 H | 失效事件峰值 S |\n|---:|---:|---:|\n| 0% | 10 | 0 |\n| 50% | 11 | 6 |\n| 100% | 11 | 11 |\n\n在固定请求速率的场景下，提前唤醒比例主要改变了堆中有效事件与失效事件的构成。\n\n因此，单凭这一组结果，我们还不能得出正常堆操作已经显著变慢的结论。\n\n真正值得关注的是下面的连续请求场景。\n\n## 3. 并发规模与连续请求\n\n| 场景 | 失效事件峰值 |\n|---|---:|\n| 每批 1 个任务 | 11 |\n| 每批 4 个任务 | 12 |\n| 每批 16 个任务 | 16 |\n| 单任务连续请求 | **256** |\n\n连续请求的测试逻辑位于 [common.rs:62](test/src/common.rs#L62)。\n\n```rust\nfor i in 1..=n {\n    assert!(!child.wait(i, duration));\n    on_return(i);\n}\n```\n\n每次等待提前返回后，任务立即开始下一次等待。\n\n三次实验的结果如下。\n\n| 指标 | 第一次 | 第二次 | 第三次 |\n|---|---:|---:|---:|\n| 请求数量 | 256 | 256 | 256 |\n| 完成时间 | 2.102 ms | 2.075 ms | 2.072 ms |\n| 失效事件峰值 | 256 | 256 | 256 |\n\n由于超时时间为 500 ms，全部 256 次请求在第一个事件到期之前就已经完成。\n\n于是出现了一个很典型的现象。\n\n```text\n请求次数       有效事件数       失效事件数\n   1               0                1\n   2               0                2\n   3               0                3\n  ...             ...              ...\n  256              0              256\n```\n\n**一个任务就能够制造大量失效事件，不需要很高的任务并发度。**\n\n这对于频繁使用带超时等待的循环任务尤其值得关注，例如带超时的消息接收、条件等待等。\n\n另外，所有 T1 测试在最后一个截止时间过去后，剩余事件数均为零。因此这里已经证实的是暂时性的资源积累，尚未发现永久性泄漏。\n\n### T1 的结论\n\n失效事件积累问题确实存在，连续请求是最容易暴露该问题的场景。\n\n但失效事件数量本身属于中间指标。它到底对系统产生了多大的性能影响，还需要结合 T3 和 T4 判断。\n\n---\n\n# 三、T3 分析：集中清理已经造成明确的性能瓶颈\n\n[查看 T3 性能图表](test/results/baseline/20261218-163723/t3.png) · [查看逐次中断时间线](test/results/baseline/20261218-163723/t3_timeline.png)\n\n这是我认为目前最有价值的一组实验。\n\n## 1. 实验结果\n\n以下均为三次独立运行的中位数。\n\n| 背景失效事件数量 | 最大中断回调耗时 | 最大 `check_events()` 耗时 | 正常任务唤醒延迟 |\n|---:|---:|---:|---:|\n| 0 | 158 μs | 133 μs | 2506 μs |\n| 256 | 629 μs | 601 μs | 2991 μs |\n| 2048 | **3521 μs** | **3498 μs** | **5703 μs** |\n\n相对于空载组：\n\n| 背景失效事件数量 | 中断回调耗时倍数 | 定时事件处理耗时倍数 | 唤醒延迟倍数 |\n|---:|---:|---:|---:|\n| 256 | 3.98× | 4.52× | 1.19× |\n| 2048 | **22.28×** | **26.30×** | **2.28×** |\n\n当前系统时钟中断频率为 100 Hz，即每个 tick 的理论间隔为 10 ms。\n\n2048 个失效事件集中到期时，一次时钟中断回调耗时达到了 3.521 ms，相当于一个 tick 间隔的 **35.2%**。\n\n## 2. 开销具体发生在哪里\n\n时钟中断的调用关系如下。\n\n```text\naxruntime::时钟中断回调\n    │\n    ├── update_timer()\n    │\n    └── axtask::on_timer_tick()\n            │\n            ├── timers::check_events()\n            │       │\n            │       ├── wall_time()\n            │       ├── expire_one()\n            │       ├── callback()\n            │       └── 重复上述流程\n            │\n            └── scheduler_timer_tick()\n```\n\n对应源码：\n\n- [axruntime/src/lib.rs:260](arceos/modules/axruntime/src/lib.rs#L260)\n- [axtask/src/api.rs:116](arceos/modules/axtask/src/api.rs#L116)\n- [axtask/src/timers.rs:56](arceos/modules/axtask/src/timers.rs#L56)\n\n我进一步检查了 [tick.csv](test/results/baseline/20261218-163723/tick.csv)，直接找到探测任务被唤醒的那一次中断。\n\n2048 个背景事件组的结果如下。\n\n| 运行轮次 | 实际弹出失效事件 | 中断回调耗时 | `check_events()` 耗时 | 占比 |\n|---|---:|---:|---:|---:|\n| 1 | 2048 | 3618 μs | 3577 μs | 98.87% |\n| 2 | 2048 | 2259 μs | 2232 μs | 98.80% |\n| 3 | 2048 | 3521 μs | 3498 μs | 99.35% |\n\n三轮实验都成功地让全部 2048 个失效事件与正常探测任务在同一次中断中处理。\n\n**在当前带观测代码的实现下，瓶颈已经可以定位到 `check_events()` 所在路径。**\n\n而且 [api.rs:125](arceos/modules/axtask/src/api.rs#L125) 的源码明确说明，这段代码执行期间中断和抢占均处于关闭状态。\n\n这使得集中清理具有比普通后台计算更高的优化价值。\n\n## 3. 为什么会产生如此大的开销\n\n当前项目使用的 `timer_list 0.1.0` 底层采用 `BinaryHeap`。\n\n其 `expire_one()` 的核心实现为：\n\n```rust\nif let Some(e) = self.events.peek() {\n    if e.deadline <= now {\n        return self.events.pop()\n            .map(|e| (e.deadline, e.event));\n    }\n}\n```\n\n对于一个已经失效的事件，系统仍然需要执行：\n\n1. 读取当前时间。\n2. 检查堆顶截止时间。\n3. 从二叉堆弹出事件并维护堆结构。\n4. 读取任务的 ticket。\n5. 判断事件已经失效。\n6. 释放事件持有的强引用。\n\n假设当前堆大小为 \\(H\\)，一次中断中有 \\(K\\) 个到期事件，逐个弹出的最坏时间复杂度可以表示为：\n\n\\[\nO(K\\log H)\n\\]\n\n失效事件集中到期时，\\(K\\) 会变得很大。当前的 `check_events()` 又没有处理数量上限，因而全部工作集中在了一次中断中。\n\n## 4. 唤醒延迟需要谨慎解读\n\n虽然 2048 组的唤醒延迟从 2506 μs 增加到了 5703 μs，但唤醒延迟还受到时钟相位的影响。\n\n可以近似拆分为：\n\n\\[\nL_{\\text{wake}}\n=\nL_{\\text{等待下一次中断}}\n+\nT_{\\text{中断回调}}\n+\nL_{\\text{后续调度}}\n\\]\n\n例如第一轮实验，从原始记录计算得到：\n\n| 背景事件数 | 等待中断到达 | 中断回调 | 回调结束至恢复执行 | 总延迟 |\n|---:|---:|---:|---:|---:|\n| 0 | 2322 μs | 154 μs | 30 μs | 2506 μs |\n| 256 | 2348 μs | 629 μs | 14 μs | 2991 μs |\n| 2048 | 2073 μs | 3618 μs | 12 μs | 5703 μs |\n\n这一轮中，2048 组甚至更早等到了时钟中断，但仍然最晚恢复执行。\n\n因此，后续优化前后的比较，我建议将 **`check_events()` 耗时和中断回调耗时作为主要性能指标，任务唤醒延迟作为辅助指标**。\n\n此外，目前 [observe.rs:86](test/src/observe.rs#L86) 中的观测器会对每个弹出事件加锁并更新统计信息。这部分开销也包含在 `check_events()` 的测量中，所以目前还不能将全部耗时归因于二叉堆本身。\n\n### T3 的结论\n\n大量失效事件集中到期带来的性能影响已经得到直接验证，且可以定位到具体的内核执行路径。\n\n这是最适合作为课程实验主要性能优化目标的问题。\n\n---\n\n# 四、T4 分析：失效事件导致任务资源延迟回收\n\n[查看 T4 实验图表](test/results/baseline/20261218-163723/t4.png)\n\n这组实验的结果同样非常明确，而且暴露了两个相互关联的问题。\n\n## 1. 实验结果\n\n每组创建 32 个任务，每个任务的内核栈大小为 256 KiB。\n\n| 观测时刻 | 普通等待组未回收任务 | 超时等待组未回收任务 | 超时等待组未释放内核栈 |\n|---|---:|---:|---:|\n| 100 ms | 0 | 32 | **8 MiB** |\n| 2400 ms | 0 | 32 | **8 MiB** |\n| 3000 ms | 0 | 0 | 0 MiB |\n\n三轮结果完全一致。\n\n当前 QEMU 配置的内存为 128 MiB，仅这 32 个已经退出的任务，其内核栈就相当于配置内存的 6.25%。\n\n## 2. 第一层原因：定时事件持有强引用\n\n回到 [timers.rs:19](arceos/modules/axtask/src/timers.rs#L19)。\n\n```rust\nstruct TaskWakeupEvent {\n    ticket_id: u64,\n    task: AxTaskRef,\n}\n```\n\n而 [api.rs:17](arceos/modules/axtask/src/api.rs#L17) 中：\n\n```rust\npub type AxTaskRef = Arc<AxTask>;\n```\n\n这意味着每个定时事件都持有一个任务对象的强引用。\n\n任务对象又持有自身的内核栈，见 [task.rs:76](arceos/modules/axtask/src/task.rs#L76)。\n\n```rust\nkstack: Option<TaskStack>,\n```\n\n引用关系如下。\n\n```text\nTimerList\n    │\n    └── TaskWakeupEvent\n            │\n            └── Arc<AxTask>\n                    │\n                    └── TaskStack\n                            │\n                            └── 256 KiB\n```\n\n即使 ticket 已经被置零，这条引用链依然存在。\n\n因此，一个已经没有实际用途的定时事件，可能间接阻止整个任务对象及其内核栈的释放。\n\n这里还需要区分 T1 和 T4 的影响。\n\n- 同一个任务产生 256 个失效事件，会产生 256 个定时事件和对应的强引用，但只涉及一个任务的内核栈。\n- 32 个不同任务各产生一个失效事件，就可能阻碍 32 个内核栈的释放。\n\n**失效事件数量决定了定时器的清理压力，受影响的不同任务数量则决定了内核栈滞留规模。**\n\n## 3. 第二层原因：GC 缺少再次执行的机会\n\n按照第一层原因推断，超时时间为 2 s，那么经过 2.4 s 后，定时事件已经被弹出，任务资源应该能够释放。\n\n但实测仍然有全部 32 个任务未被回收。\n\n原因可以在 [run_queue.rs:585](arceos/modules/axtask/src/run_queue.rs#L585) 的 `gc_entry()` 中找到。\n\n```rust\nif Arc::strong_count(&task) == 1 {\n    drop(task);\n} else {\n    EXITED_TASKS.with_current(|exited_tasks| {\n        exited_tasks.push_back(task)\n    });\n}\n```\n\nGC 检查任务的强引用计数。\n\n- 如果只有 GC 持有引用，就立即析构任务。\n- 如果还存在其他强引用，就将任务重新放回退出队列。\n\n完成当前一轮扫描后，又会执行：\n\n```rust\nunsafe {\n    WAIT_FOR_EXIT.current_ref_raw()\n}.wait();\n```\n\n而唤醒 GC 的逻辑位于 [run_queue.rs:380](arceos/modules/axtask/src/run_queue.rs#L380)，通常由另一个任务退出触发。\n\n```rust\nEXITED_TASKS.current_ref_mut_raw()\n    .push_back(curr.clone());\n\nWAIT_FOR_EXIT.current_ref_mut_raw()\n    .notify_one(false);\n```\n\n定时器事件到期并释放自身引用时，并没有对应的 GC 唤醒操作。\n\n因此实际执行过程如下。\n\n```text\n0 ms       32 个任务退出\n             │\n             ├── GC 执行扫描\n             ├── 定时事件仍然持有强引用\n             └── 回收失败，GC 重新睡眠\n\n2000 ms    定时事件到期\n             │\n             ├── 事件被弹出\n             ├── 定时器强引用释放\n             └── GC 仍然处于睡眠状态\n\n2400 ms    32 个任务仍未被回收\n\n2500 ms    辅助任务退出\n             │\n             ├── 唤醒 GC\n             └── 回收之前的 32 个任务\n```\n\n我进一步对照了 [task.csv](test/results/baseline/20261218-163723/task.csv) 和 [t4.csv](test/results/baseline/20261218-163723/t4.csv)。\n\n| 轮次 | 最后一个截止时间 | 辅助任务退出时间 | 最后一个内核栈释放时间 |\n|---|---:|---:|---:|\n| 1 | 1999.682 ms | 2502.819 ms | 2503.273 ms |\n| 2 | 1999.697 ms | 2503.698 ms | 2503.886 ms |\n| 3 | 1999.630 ms | 2509.645 ms | 2510.050 ms |\n\n辅助任务退出后，全部内核栈在 0.5 ms 内完成释放。\n\n这进一步支持了 GC 未及时重新扫描的判断。实验中额外等待的约 500 ms 由辅助任务的退出时间决定，实际系统中的等待时间取决于后续是否还有其他任务触发 GC。\n\n### T4 的结论\n\n当前机制存在两个不同阶段的回收延迟。\n\n| 阶段 | 原因 | 对应优化方向 |\n|---|---|---|\n| 原定时事件到期之前 | 失效事件持有强引用 | 提前删除事件或调整引用方式 |\n| 原定时事件到期之后 | GC 缺少重新扫描的机会 | 改善 GC 的唤醒机制 |\n\n如果能够在任务提前返回时就删除对应事件，第一阶段的问题可以直接解决，当前 T4 场景中的第二阶段问题也有望随之消失。\n\n因此，我建议暂时保留现有 GC 实现，先观察定时器优化能够带来多大的改善。\n\n---\n\n# 五、优化优先级排序\n\n综合现有实验的证据、影响范围、实现复杂度和课程实验的目标，我建议按照以下顺序推进。\n\n| 优先级 | 优化目标 | 实验证据 | 建议 |\n|---|---|---|---|\n| **P1** | 减少失效定时事件积累 | T1 连续请求积累 256 个事件 | 核心优化 |\n| **P1** | 降低集中到期时的中断开销 | T3 中断耗时增加 22.28 倍 | 核心性能目标 |\n| **P2** | 解除失效事件对任务资源回收的阻碍 | T4 滞留 8 MiB 内核栈 | 与 P1 联合解决 |\n| P3 | 改善 GC 重新扫描机制 | T4 超时后仍有任务滞留 | 视 P1 实测结果决定 |\n| P3 | 优化定时器堆的数据结构 | 尚未直接测量正常堆操作性能 | 暂缓 |\n| P3 | 限制每次中断的处理数量 | 已观察到集中处理压力 | 备用方案 |\n\nT0 则作为所有优化必须持续通过的正确性检查。目前三轮完整实验中的自然超时、提前通知、连续两轮等待均通过。\n\n---\n\n# 六、具体可以考虑哪些优化方案\n\n## 方案一：提前唤醒时立即删除定时事件\n\n这是最直观的方案，也是我建议首先实现和验证的版本。\n\n当前代码在 `cancel_events()` 中只执行：\n\n```rust\ncurr.timer_ticket_expired();\n```\n\n可以考虑在确认提前唤醒后，同时尝试从定时器堆中删除对应 ticket 的事件。\n\n现有 `timer_list` 实际上已经提供了 `cancel()` 接口。\n\n```rust\npub fn cancel<F>(&mut self, condition: F)\nwhere\n    F: Fn(&E) -> bool,\n{\n    self.events.retain(|e| !condition(&e.event));\n}\n```\n\n因此第一版优化可以复用已有接口，不需要立刻重写定时器组件。\n\n### 预期效果\n\n| 测试 | 预期变化 |\n|---|---|\n| T0 | 所有正确性测试继续通过 |\n| T1 | 请求返回后的失效事件数接近零 |\n| T3 | 中断中需要弹出的失效事件显著减少 |\n| T4 | 已退出任务的内核栈能够更早回收 |\n\n### 存在的问题\n\n`cancel()` 底层采用 `retain()`，需要扫描整个堆。\n\n原来的取消操作复杂度为：\n\n\\[\nO(1)\n\\]\n\n直接删除后的单次取消复杂度为：\n\n\\[\nO(H)\n\\]\n\n如果系统中存在大量仍然有效的定时事件，频繁扫描整个堆可能产生新的性能问题。\n\n还需要考虑 `TIMER_LIST` 是每 CPU 独立维护的。当前单核实验可以先验证本地删除的收益，后续若扩展到多核，需要考虑事件所属 CPU 和任务迁移的问题，并保留 ticket 校验作为正确性保障。\n\n**这个方案非常适合作为第一版优化，用来验证主动删除能够带来的实际收益。**\n\n---\n\n## 方案二：基于阈值的批量惰性清理\n\n这是我认为比较适合作为课程实验进一步改进的方案。\n\n保留现有 ticket 失效机制，在失效事件积累到一定程度时，主动清理一次定时器堆。\n\n例如概念上采用以下策略。\n\n```text\n任务提前返回\n    │\n    ├── 将 ticket 标记为失效\n    ├── 更新失效事件统计\n    │\n    └── 是否达到清理阈值？\n          │\n          ├── 否：直接返回\n          │\n          └── 是：批量删除失效事件\n```\n\n清理时，可以利用事件保存的 ticket 和任务当前 ticket 判断事件是否仍然有效。\n\n```rust\nevent.task.timer_ticket() != event.ticket_id\n```\n\n假设每累计 \\(B\\) 个失效事件进行一次扫描，单次扫描代价为 \\(O(H)\\)，则这部分扫描工作平均分摊到每次取消上的代价约为：\n\n\\[\nO\\left(\\frac{H}{B}\\right)\n\\]\n\n可以先选取 16、32、64 等阈值进行小范围比较。\n\n### 优点\n\n- 保留大部分取消操作的低开销。\n- 抑制连续请求造成的失效事件积累。\n- 减少集中到期时需要处理的事件数量。\n- 可以沿用现有 `TimerList` 数据结构。\n\n### 需要注意的问题\n\n这套方案还有两个需要通过实验验证的地方。\n\n首先，批量扫描本身也有成本。如果扫描需要长时间关闭中断，可能只是将延迟从中断处理路径转移到了取消路径。\n\n其次，低于阈值的失效事件仍可能长期保留。例如阈值设置为 64，而 T4 只有 32 个任务，就可能完全不触发清理。\n\n因此，如果选择这一方案，后续可以考虑在任务退出或 GC 批量回收时增加一次针对残留失效事件的清理机会。\n\n---\n\n## 方案三：支持按 ticket 高效删除的定时器堆\n\n可以进一步考虑使用带索引的二叉堆，维护 ticket 到堆节点位置的映射。\n\n```text\nticket_id ──→ 堆中位置\n                 │\n                 ▼\n              定时事件\n```\n\n删除时先通过索引定位对应事件，再调整堆结构。\n\n| 操作 | 当前惰性删除 | 直接扫描删除 | 带索引的堆 |\n|---|---:|---:|---:|\n| 插入事件，最坏情况 | \\(O(\\log H)\\) | \\(O(\\log H)\\) | \\(O(\\log H)\\)* |\n| 取消事件 | \\(O(1)\\) | \\(O(H)\\) | \\(O(\\log H)\\)* |\n| 弹出堆顶 | \\(O(\\log H)\\) | \\(O(\\log H)\\) | \\(O(\\log H)\\)* |\n| 失效事件残留 | 有 | 无 | 无 |\n| 实现复杂度 | 低 | 低 | 较高 |\n\n\\* 假设索引查询和更新为常数时间，不计扩容等额外开销。\n\n这种方案从数据结构上解决了定时事件的定位问题，但需要维护额外索引，并在堆节点交换时同步更新位置。\n\n考虑到课程实验的工作量，我建议只有在前两种方案无法取得满意结果时，再考虑实现。\n\n---\n\n## 方案四：调整定时事件对任务的引用方式\n\n针对 T4，可以考虑让部分定时事件使用 `Weak<AxTask>`，避免失效事件延长任务生命周期。\n\n但这里有一个重要的设计约束。\n\n[run_queue.rs:427](arceos/modules/axtask/src/run_queue.rs#L427) 中的 `sleep_until()` 同样使用了 `set_alarm_wakeup()`。\n\n```rust\ncrate::timers::set_alarm_wakeup(deadline, curr.clone());\ncurr.set_state(TaskState::Blocked);\nself.inner.resched();\n```\n\n普通睡眠任务可能依赖定时事件维持自身的生命周期。\n\n因此，不能直接将所有 `TaskWakeupEvent` 中的 `Arc` 替换为 `Weak`。需要区分普通睡眠事件与等待队列的超时事件，并重新检查任务生命周期。\n\n而且，即使解决了强引用问题，失效事件仍会留在堆中，T1 和 T3 的问题依然存在。\n\n所以这个方案暂时放在后面。\n\n---\n\n# 七、我建议的实际实验路线\n\n考虑到这是一个以组件优化为主要目的的课程实验，我建议控制实现范围，采用逐步改进的方式。\n\n## 第一阶段：实现最简单的主动删除\n\n复用 `TimerList::cancel()`，在提前唤醒时删除对应的定时事件，保留原有 ticket 校验机制。\n\n直接复用现有的 T0、T1、T3、T4 测试，与基线比较。\n\n这一阶段主要回答一个问题：\n\n**如果彻底消除提前唤醒产生的失效事件，当前已经观察到的三个问题能够改善多少？**\n\n## 第二阶段：判断主动删除的代价\n\n重点比较以下指标。\n\n| 指标 | 当前基线 | 优化目标 |\n|---|---:|---|\n| T0 正确性 | 全部通过 | 全部通过 |\n| T1 连续请求失效事件峰值 | 256 | 显著下降 |\n| T1 连续请求完成时间 | 2.075 ms | 避免明显退化 |\n| T3 2048 组中断回调耗时 | 3521 μs | 接近空载组 |\n| T3 2048 组事件处理耗时 | 3498 μs | 接近空载组 |\n| T3 2048 组唤醒延迟 | 5703 μs | 明显下降 |\n| T4 100 ms 未释放内核栈 | 8 MiB | 接近 0 |\n| T4 2400 ms 未释放内核栈 | 8 MiB | 接近 0 |\n\n需要补充注意，当前 T1 连续请求和 T3 的背景负载都主要由同一个任务产生。立即删除后，堆可能始终很小，无法充分暴露全堆扫描的成本。\n\n如果第一版结果非常理想，可以只补充一组小型对照，在堆中保留一定数量的有效长超时事件，再执行连续请求，检查主动删除是否产生明显退化。无需恢复完整的 T2 测试体系。\n\n同时，正式比较前需要确保观测器能够区分主动删除和中断到期弹出，避免主动清理的事件被误计入中断处理数量。\n\n## 第三阶段：根据结果决定是否引入批量清理\n\n如果立即删除已经能够改善三个问题，并且取消路径没有明显退化，就可以将其作为一个完整的优化版本。\n\n如果发现扫描成本过高，再引入阈值批量清理策略，比较三个版本。\n\n```text\nBaseline\n原始惰性删除\n      │\n      ▼\nV1\n提前唤醒时立即删除\n      │\n      ▼\nV2\n基于阈值的批量清理\n```\n\n这样最终的实验报告也能够形成一条比较完整的逻辑链。\n\n**发现失效事件积累 → 定位中断开销和资源滞留 → 实现主动删除 → 分析主动删除的代价 → 根据数据改进清理策略。**\n\n我认为这条路线的工作量、实现深度和实验可解释性都比较适合本次课程设计。\n\n目前建议优先确定 V1 的具体设计，暂时不改 GC、不重写二叉堆、不引入时间轮，也不同时修改中断处理策略。这样可以保证后续实验中观察到的变化能够明确归因于定时事件取消机制的改进。\n\n以上均基于已有实验数据进行分析，尚未实施优化，也没有修改代码或文档。"
+    },
+    {
+      "id": 43,
+      "turn_id": 10,
+      "timestamp": "2026-12-19T16:16:43.308+08:00",
+      "role": "user",
+      "kind": "prompt",
+      "content": "结合目前的测试结果，我们先尝试一下主动删除的优化方案，在任务提前结束等待时及时清理对应的定时事件。请先结合源码设计具体的实现方案，写入优化计划，然后完成代码修改，复用之前的测试进行前后对比。另外，考虑到主动删除可能引入额外的扫描开销，可以补充一个简单的测试，看看堆中存在较多有效事件时的性能表现。最后整理结果，分析收益和代价，我们再决定是否需要进一步优化。暂时不要 commit 或 push。"
+    },
+    {
+      "id": 44,
+      "turn_id": 10,
+      "timestamp": "2026-12-19T16:16:48.021+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我会先核对当前源码、基线和对比脚本，把主动删除的实现方案写进 `docs/优化计划.md`，再改代码。测试会保留原有四组场景，另加一组有效事件较多的对照，最后整理收益和扫描代价。全程不 commit 或 push。"
+    },
+    {
+      "id": 45,
+      "turn_id": 10,
+      "timestamp": "2026-12-19T16:17:56.839+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我会用同一套扩展后的测试重新采集两版数据，保留昨天的基线作参考。补充测试会让真实任务保持睡眠，再连续执行条件已满足的超时等待，这样能减少调度噪声，观察有效事件数量对取消开销的影响。"
+    },
+    {
+      "id": 46,
+      "turn_id": 10,
+      "timestamp": "2026-12-19T16:20:00.693+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "优化计划已写好。新增的条件等待检查和四档扫描测试已在原内核上通过，三轮正式基线正在运行。原版镜像已经单独保存，接下来改源码不会影响正在采集的数据。"
+    },
+    {
+      "id": 47,
+      "turn_id": 10,
+      "timestamp": "2026-12-19T16:21:47.205+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "主动删除已接入 `wait_timeout()` 和 `wait_timeout_until()`。条件等待收到通知后，如果条件仍不成立，会继续保留原来的定时事件。跨 CPU 恢复时保留原有的票据失效机制，避免直接修改另一颗 CPU 的堆。现在也在检查关闭观测功能和启用多核配置时能否编译。"
+    },
+    {
+      "id": 48,
+      "turn_id": 10,
+      "timestamp": "2026-12-19T16:23:41.534+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "原版第一轮复现了连续请求积累 256 个失效事件的现象。关闭观测功能后，RISC-V 的单核 FIFO 和启用多核、抢占的编译检查都通过了。多核目前只验证了编译，性能对照仍按原计划在单核 QEMU 上进行。"
+    },
+    {
+      "id": 49,
+      "turn_id": 10,
+      "timestamp": "2026-12-19T16:24:36.116+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "前两轮原版测试都复现了失效事件集中弹出，但同样是 2048 个事件，中断回调耗时出现了明显波动。我会把逐轮数据和中位数一起保留，并把中断处理耗时与任务实际唤醒延迟分开分析。"
+    },
+    {
+      "id": 50,
+      "turn_id": 10,
+      "timestamp": "2026-12-19T16:26:49.067+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "新基线里有个值得核对的现象。惰性版没有主动扫描，空背景下的计时却比 1024 个背景事件时更长。我会保留这组结果，再用 QEMU 的指令计数模式复核同一测试，单独报告虚拟时间，避免把宿主机波动当成扫描成本。"
+    },
+    {
+      "id": 51,
+      "turn_id": 10,
+      "timestamp": "2026-12-19T16:27:59.260+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "主动删除版第一轮已通过全部场景。T1 九组失效峰值都降到零，T3 的 2048 请求组没有旧事件到期弹出，T4 的 32 个内核栈也在原截止时间前全部释放。还会用后两轮确认这些结果。"
+    },
+    {
+      "id": 52,
+      "turn_id": 10,
+      "timestamp": "2026-12-19T16:29:06.787+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "主动删除版第二轮在 T1 的 0% 提前唤醒组错过了 50 ms 发请求的时间窗口，触发了测试断言。这一组没有执行主动删除，单凭日志无法确定原因。我已保留失败日志，用同一份镜像重跑整轮，未放宽断言。"
+    },
+    {
+      "id": 53,
+      "turn_id": 10,
+      "timestamp": "2026-12-19T16:42:42.778+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "查到两次无效运行都和主机合盖休眠的时间吻合，其中一次休眠持续了 752 秒。两份日志都已单独保留，不计入对比。重跑已通过之前中断的测试段，我会继续按原来的时间约束验收。"
+    },
+    {
+      "id": 54,
+      "turn_id": 10,
+      "timestamp": "2026-12-19T17:02:03.514+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "扫描复核已完成，两版各三轮，指令计数结果逐轮一致。主动删除版每次等待的虚拟时间从空背景的 0.352 µs 增至 1024 个有效事件时的 6.545 µs，惰性版分别为 0.256 和 0.274 µs。这个趋势支持全堆扫描会增加工作量，不能把倍数直接换算成实机耗时。普通计时仍在补跑。"
+    },
+    {
+      "id": 55,
+      "turn_id": 10,
+      "timestamp": "2026-12-19T17:03:33.518+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "后续又有两次运行被主机维护休眠打断，四次未完成的记录都已排除。我给当前测试进程加了临时防休眠保护，结束时会自动释放。重跑已完成所有提前唤醒比例组，时间窗口和正确性断言都通过了。"
+    },
+    {
+      "id": 56,
+      "turn_id": 10,
+      "timestamp": "2026-12-19T17:04:40.436+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "第二轮完整重跑通过了。2048 组的探测任务所在时钟回调只用了 85 µs，但任务仍比预定时间晚恢复约 6.9 ms，其中约 6.8 ms 花在等中断到达。报告会用这个例子说明为什么回调缩短了，唤醒延迟却未必同步下降。"
+    },
+    {
+      "id": 57,
+      "turn_id": 10,
+      "timestamp": "2026-12-19T17:06:15.302+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "两版现在都有三轮完整结果。2048 请求组的最长时钟回调中位数从 1351 降到 85 µs，T4 在 100 ms 时滞留的内核栈从 8 MiB 降到零。代价也很明显，1024 个有效事件下，提前返回路径的平均耗时约为原来的 4.06 倍。我正在把这些结果和逐轮数据整理进文档。"
+    },
+    {
+      "id": 58,
+      "turn_id": 10,
+      "timestamp": "2026-12-19T17:07:50.326+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "结果报告、对比图和 CSV 已整理到 `docs/`。我已核对镜像校验值、每轮事件计数和栈释放时间，正在做最后的图表与文档链接检查。工作区没有暂存或提交任何改动。"
+    },
+    {
+      "id": 59,
+      "turn_id": 10,
+      "timestamp": "2026-12-19T17:40:57.641+08:00",
+      "role": "assistant",
+      "kind": "final_answer",
+      "content": "已完成第一版主动删除优化，并使用相同负载对原版和优化版分别进行了三轮完整测试。**没有 commit 或 push。**\n\n## 一、优化效果\n\n以下为本轮三次独立运行的中位数。\n\n| 测试指标 | 原版 | 主动删除版 | 变化 |\n|---|---:|---:|---:|\n| T0 功能正确性 | 全部通过 | 全部通过 | 保持正确 |\n| T1 连续请求失效事件峰值 | 256 | 0 | ↓ 100% |\n| T1 连续请求完成时间 | 1.375 ms | 1.390 ms | ↑ 1.1% |\n| T3 集中到期事件处理耗时 | 1333 µs | 67 µs | ↓ 95.0% |\n| T3 最长时钟中断回调耗时 | 1351 µs | 85 µs | ↓ 93.7% |\n| T3 正常任务唤醒延迟 | 4951 µs | 6588 µs | ↑ 33.1% |\n| T4 退出后 100 ms 滞留内核栈 | 8 MiB | 0 | ↓ 100% |\n\nT3 采用 2048 个背景请求组。唤醒延迟受到时钟中断到达时机的影响，目前尚不能证明其稳定改善或恶化。\n\n![中断处理性能对比](docs/results/v1/t3.png)\n\n## 二、主动删除的代价\n\n补充测试在堆中预置不同数量的有效定时事件，连续执行 512 次提前返回的超时等待。\n\n| 有效背景事件数 | 原版平均耗时 | 主动删除版平均耗时 |\n|---:|---:|---:|\n| 0 | 4.777 µs | 5.715 µs |\n| 64 | 3.145 µs | 6.887 µs |\n| 256 | 2.766 µs | 4.422 µs |\n| 1024 | 1.576 µs | 6.404 µs |\n\n考虑到普通计时存在波动，我还使用 QEMU 指令计数模式进行了独立复核。\n\n![扫描开销对比](docs/results/v1/icount/scan.png)\n\n可以清楚看到，主动删除的执行工作量随有效事件数量近似线性增长。这与 `TimerList::cancel()` 使用 `BinaryHeap::retain()` 扫描整个堆的实现相符。图中的虚拟时间仅用于比较工作量。\n\n## 三、完成的修改\n\n- [优化计划](docs/优化计划.md)\n- [原始测试结果与分析](docs/测试结果与分析.md)\n- [优化结果与调整](docs/优化结果与调整.md)\n- [定时器主动删除实现](arceos/modules/axtask/src/timers.rs)\n- [等待队列修改](arceos/modules/axtask/src/wait_queue.rs)\n- [补充扫描测试](test/src/scan.rs)\n- [完整对比数据](docs/results/v1/comparison.csv)\n\n另外，测试期间有四次运行因主机休眠错过请求时隙，已保留失败日志并重新采集，未纳入统计。多核配置通过编译检查，实际性能测试仍限定于单核。\n\n## 四、我的建议\n\n**保留当前版本作为 V1，值得继续研究批量清理方案。**\n\n目前已经证实，主动删除可以解决失效事件积累、集中清理和任务资源滞留三个问题，但也引入了随堆规模增长的扫描成本。\n\n如果继续优化，我建议下一步重点研究如何减少扫描次数，同时保留 T4 的资源回收收益。GC 和中断处理逻辑暂时可以保持不变。\n\n本轮尚未实施进一步优化。"
+    },
+    {
+      "id": 60,
+      "turn_id": 11,
+      "timestamp": "2026-12-19T22:35:37.221+08:00",
+      "role": "user",
+      "kind": "prompt",
+      "content": "**目前 V1 的结果不错，不过主动删除在有效事件较多时确实引入了明显的扫描开销，我考虑再做一个 V2，希望尽量保留 V1 在失效事件积累、中断处理和任务资源回收方面的收益，同时降低主动取消的开销，请结合现有源码和测试结果，就分析一下批量清理、混合策略或者调整底层数据结构等方案的可行性，以及工作量，尤其注意不要重新引入 T4 的资源滞留问题。方案简洁一些，先给我讲解，别改代码。**"
+    },
+    {
+      "id": 61,
+      "turn_id": 11,
+      "timestamp": "2026-12-19T22:35:43.985+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我会只读核对 V1 的取消路径、GC 回收条件和扫描数据，重点看哪些 V2 方案能减少遍历，同时保证少量任务退出后也能及时释放内核栈。不会修改代码或文档。"
+    },
+    {
+      "id": 62,
+      "turn_id": 11,
+      "timestamp": "2026-12-19T22:37:14.869+08:00",
+      "role": "assistant",
+      "kind": "final_answer",
+      "content": "我认为 V2 最值得解决的问题是，**如何在保留 V1 及时删除定时事件这一行为的同时，降低定位待删除事件的成本。**\n\n结合目前的实验结果，我会优先考虑调整底层数据结构，其次考虑混合策略，最后才是纯批量清理。\n\n## 一、V1 的瓶颈到底在哪里\n\n目前 [timers.rs:43](arceos/modules/axtask/src/timers.rs#L43) 中的 `cancel_local()` 已经能够通过 ticket 唯一确定需要删除的事件。\n\n```rust\nlist.cancel(|event| {\n    if event.ticket_id != self.ticket_id {\n        return false;\n    }\n    // ...\n    true\n});\n```\n\n但底层 `timer_list` 的实现是：\n\n```rust\npub fn cancel<F>(&mut self, condition: F)\nwhere\n    F: Fn(&E) -> bool,\n{\n    self.events.retain(|e| !condition(&e.event));\n}\n```\n\n即使只有一个事件需要删除，仍然需要遍历整个堆，时间复杂度为 \\(O(H)\\)。\n\n这与我们的指令计数测试结果吻合。\n\n| 有效背景事件数 | 原版虚拟耗时 | V1 虚拟耗时 |\n|---:|---:|---:|\n| 0 | 0.256 µs | 0.352 µs |\n| 64 | 0.237 µs | 0.752 µs |\n| 256 | 0.237 µs | 1.911 µs |\n| 1024 | 0.274 µs | 6.545 µs |\n\n![扫描开销](docs/results/v1/icount/scan.png)\n\n因此，V2 有两种基本思路：\n\n- **减少扫描次数**，通过批量清理分摊扫描成本。\n- **降低单次删除成本**，通过数据结构支持快速定位。\n\n---\n\n## 二、方案一：批量清理\n\n### 实现思路\n\n恢复原有的 ticket 失效机制，同时维护一个失效事件计数器。每积累一定数量的失效事件，就执行一次批量删除。\n\n例如设置阈值为 32。\n\n```text\n第一次提前返回    标记失效，计数 1\n第二次提前返回    标记失效，计数 2\n……\n第三十二次返回    扫描整个堆，删除所有失效事件\n```\n\n批量清理可以直接复用现有接口。\n\n```rust\nlist.cancel(|event| {\n    event.task.timer_ticket() != event.ticket_id\n});\n```\n\n假设阈值为 \\(B\\)，平均每次取消分摊的扫描成本约为：\n\n\\[\nO\\left(\\frac{H}{B}\\right)\n\\]\n\n### 最大的问题：T4 可能重新出现\n\n假设阈值为 32，但只有 10 个任务提前返回并退出，那么这 10 个失效事件可能一直保留到原截止时间。\n\n由于事件仍然持有 `AxTaskRef`，而 [gc_entry()](arceos/modules/axtask/src/run_queue.rs#L585) 只有在以下条件成立时才析构任务：\n\n```rust\nArc::strong_count(&task) == 1\n```\n\n这 10 个任务的内核栈就无法及时释放。\n\n尤其值得注意的是，**当前 T4 恰好使用 32 个任务。如果阈值也设置为 32，测试甚至可能通过，却掩盖了少量任务退出时的资源滞留问题。**\n\n另外，批量扫描仍然可能造成较长的关中断时间。\n\n**工作量：较小。** 主要修改 `timers.rs`，增加计数、批量清理以及相应的观测逻辑。\n\n**评价：不建议单独采用。**\n\n---\n\n## 三、方案二：混合策略\n\n可以在批量清理的基础上，针对资源回收问题增加特殊处理。\n\n### 方案 2A：平时批量清理，任务退出时强制清理\n\n```text\n提前结束等待\n      │\n   标记失效\n      │\n   达到阈值？\n    ├── 是 → 批量清理\n    └── 否 → 暂时保留\n\n任务退出\n      │\n   检查是否存在待清理事件\n      │\n   主动清理残留事件\n      │\n   进入退出队列\n```\n\n可以在 [run_queue.rs:370](arceos/modules/axtask/src/run_queue.rs#L370) 的任务退出路径中增加清理机会，也可以在 GC 扫描一批退出任务之前统一清理。\n\n我更倾向于后者，因为它可以避免大量短生命周期任务退出时，每个任务都单独扫描一次堆。\n\n这种策略能够兼顾：\n\n- T1 的失效事件数量控制。\n- T3 的集中到期开销。\n- T4 的任务及时回收。\n\n不过它会让定时器与任务退出或 GC 模块产生额外耦合，还需要处理不同 CPU 的定时器归属问题。\n\n**工作量：中等。** 主要涉及 `timers.rs`、`run_queue.rs` 和测试观测逻辑。\n\n### 方案 2B：批量清理 + 弱引用\n\n还有一种更彻底的处理方式。允许失效事件暂时留在堆中，但让它们不再阻碍任务析构。\n\n将超时等待事件中的强引用改为弱引用。\n\n```rust\n// 当前\ntask: Arc<AxTask>\n\n// 可以考虑\ntask: Weak<AxTask>\n```\n\n回调时先尝试 `upgrade()`，如果任务已经析构，就直接忽略事件。\n\n这里必须区分两种定时事件。\n\n| 事件类型 | 建议引用方式 | 原因 |\n|---|---|---|\n| `wait_timeout()` | Weak | 阻塞期间等待队列持有任务强引用 |\n| `wait_timeout_until()` | Weak | 同样存在等待队列 |\n| `sleep_until()` | Arc | 可能依赖定时事件维持任务生命周期 |\n\n对应源码可以参考 [blocked_resched()](arceos/modules/axtask/src/run_queue.rs#L414) 和 [sleep_until()](arceos/modules/axtask/src/run_queue.rs#L427)。\n\n这种方案能够将定时事件的生命周期与任务资源回收解耦，但需要仔细验证任务引用的生命周期，而且批量清理仍有扫描成本。\n\n**工作量：中等偏大。** 涉及事件类型、引用管理、回调和批量清理机制。\n\n**评价：如果希望继续研究惰性删除策略，这两种混合方案都有价值，我更推荐 2A。**\n\n---\n\n## 四、方案三：使用支持快速删除的数据结构\n\n这是我目前最推荐的方向。\n\n### 方案 3A：使用 BTreeMap 替换 BinaryHeap\n\n目前底层二叉堆只按照截止时间组织事件，适合快速寻找最近到期的事件，但难以定位任意一个待取消事件。\n\nRust 的 `alloc` 已经提供了 `BTreeMap`，可以直接使用以下结构：\n\n```rust\nBTreeMap<(TimeValue, u64), TaskWakeupEvent>\n```\n\n将 `(deadline, ticket_id)` 作为键。\n\n例如：\n\n```text\n(deadline, ticket)    event\n\n(100 ms,  1)    →    Task A\n(150 ms,  2)    →    Task B\n(150 ms,  3)    →    Task C\n(300 ms,  4)    →    Task D\n```\n\n截止时间负责排序，ticket 负责保证唯一性。同一截止时间可以注册多个任务。\n\n当前 V1 的 `Alarm` 已经保存了 ticket。\n\n```rust\npub(super) struct Alarm {\n    ticket_id: u64,\n    // ...\n}\n```\n\nV2 只需要让它同时保存截止时间，就能在取消时直接构造完整的键。\n\n| 操作 | 实现方式 |\n|---|---|\n| 注册事件 | `insert((deadline, ticket), event)` |\n| 取消事件 | `remove(&(deadline, ticket))` |\n| 查看最近事件 | `first_key_value()` |\n| 弹出最近事件 | `pop_first()` |\n\n时间复杂度对比如下。\n\n| 操作 | V1 二叉堆 | V2 BTreeMap |\n|---|---:|---:|\n| 插入事件 | \\(O(\\log H)\\) 最坏 | \\(O(\\log H)\\) |\n| 主动取消 | \\(O(H)\\) | **\\(O(\\log H)\\)** |\n| 查看最近事件 | \\(O(1)\\) | \\(O(\\log H)\\) |\n| 弹出最近事件 | \\(O(\\log H)\\) | \\(O(\\log H)\\) |\n\n### 对 T4 的影响\n\n这个方案仍然可以在提前返回时立即删除事件。\n\n```text\n提前返回\n   ↓\n根据 (deadline, ticket) 删除事件\n   ↓\n释放任务强引用\n   ↓\n任务退出后正常回收\n```\n\n在当前单核场景下，可以原样保留 V1 的资源回收机制，无需修改 GC，也不需要将任务引用改成 Weak。\n\n### 可能的代价\n\n- B 树节点存在额外的内存管理开销。\n- 查看最近截止时间的成本可能增加。\n- 插入、删除过程可能发生节点分裂和合并。\n- 小规模定时器场景下，实际性能需要测试确认。\n\n**工作量：中等。** 可以将改动基本限制在 `timers.rs`，直接使用 Rust 已有的容器，不需要手写树结构。\n\n### 方案 3B：实现带索引的二叉堆\n\n也可以保留二叉堆，同时维护 ticket 到堆节点位置的映射。\n\n```text\nticket → 堆数组下标 → 定时事件\n```\n\n删除时直接找到对应位置，再通过上浮或下沉恢复堆结构。\n\n如果索引能够实现常数时间查询和更新，主动删除可以达到 \\(O(\\log H)\\)，同时保留堆顶查询 \\(O(1)\\) 的优势。\n\n但现有 `timer_list` 的内部堆是私有的，标准库 `BinaryHeap` 也没有直接按任意下标删除的接口。因此需要自行实现堆结构，并在每次节点交换时维护索引。\n\n**工作量：较大。** 数据结构、索引一致性、边界条件和单元测试都需要额外投入。\n\n---\n\n## 五、各方案综合比较\n\n| 方案 | 取消成本 | 失效事件积累 | T4 回收保障 | 工作量 |\n|---|---|---|---|---|\n| 原版惰性删除 | \\(O(1)\\) | 明显 | 较差 | 已完成 |\n| V1 主动删除 | \\(O(H)\\) | 无 | 好 | 已完成 |\n| 纯批量清理 | 均摊 \\(O(H/B)\\) | 有限残留 | 有风险 | 小 |\n| 批量清理 + 退出回收 | 均摊 \\(O(H/B)\\)，另有退出清理 | 有限残留 | 较好 | 中 |\n| 批量清理 + Weak | 均摊 \\(O(H/B)\\) | 有限残留 | 好，需验证生命周期 | 中偏大 |\n| **BTreeMap** | **\\(O(\\log H)\\)** | **无** | **好** | **中** |\n| 带索引二叉堆 | \\(O(\\log H)\\) | 无 | 好 | 大 |\n\n表中按当前单核场景讨论，\\(H\\) 为定时事件总数，\\(B\\) 为批量清理阈值。\n\n## 六、我的建议\n\n考虑到这是一个以组件优化为目标的课程实验，**我建议 V2 首先尝试 BTreeMap 方案。**\n\n相比之前考虑的批量清理方案，它有几个比较突出的优势。\n\n1. 延续 V1 的主动删除语义，直接解决扫描成本。\n2. 保留及时释放任务强引用的行为，降低 T4 回归风险。\n3. 改动集中在定时器组件内部，实验变量更加清晰。\n4. 可以形成三个具有明确区别的实验版本。\n\n| 版本 | 核心机制 | 研究问题 |\n|---|---|---|\n| V0 | 二叉堆 + 惰性删除 | 延迟清理会产生什么问题 |\n| V1 | 二叉堆 + 主动扫描删除 | 及时删除能获得哪些收益 |\n| V2 | BTreeMap + 主动定位删除 | 能否保留收益并降低取消成本 |\n\n测试方面，建议继续复用现有测试，只补充两个小对照。\n\n- **T4 增加单任务退出组。** 验证即使只有一个任务退出，也能够及时回收资源，特别适合防止未来引入批量策略后出现回归。\n- **增加有效事件自然到期的对照。** 复用扫描测试中的背景任务，测量大量有效事件自然到期时的处理耗时，确认替换数据结构有没有牺牲正常的定时器性能。\n\n这样就能比较完整地评价 V2 的收益和代价，工作量也比较适合课程实验。\n\n以上是可行性分析，尚未修改任何代码或文档，也没有启动新的实验。"
+    },
+    {
+      "id": 63,
+      "turn_id": 12,
+      "timestamp": "2026-12-19T22:38:07.149+08:00",
+      "role": "user",
+      "kind": "prompt",
+      "content": "嘶确定方案前我想进一步分析一下 T3 中主动删除后中断处理耗时明显下降，但端到端唤醒延迟反而上升的现象，感觉这个还挺严重的。"
+    },
+    {
+      "id": 64,
+      "turn_id": 12,
+      "timestamp": "2026-12-19T22:38:13.501+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我会把 T3 每轮的唤醒延迟拆成三段，核对中断到达前、回调执行中和回调结束后各花了多久，再追一下为什么两版等到下一次中断的时间不同。只读现有源码和日志，不改文件，也不启动新实验。"
+    },
+    {
+      "id": 65,
+      "turn_id": 12,
+      "timestamp": "2026-12-19T22:40:20.298+08:00",
+      "role": "assistant",
+      "kind": "final_answer",
+      "content": "我觉得这个现象确实值得在确定 V2 之前专门分析一下。毕竟我们优化定时器的最终目的之一就是改善系统响应性能，如果中断处理变快了，正常任务反而更晚恢复执行，就需要弄清楚其中的原因。\n\n我重新分析了两版的原始 `tick.csv` 和 `t3.csv`，发现了一个比较关键的现象：\n\n**V1 在时钟中断到达之后的整个唤醒过程中，实际上快了很多。端到端延迟的增加，主要发生在时钟中断到达之前。**\n\n但目前还不能完全排除 V1 对中断到达时机产生了间接影响。\n\n---\n\n## 一、重新审视 T3 的结果\n\n先看三轮测试的中位数。\n\n| 背景事件数 | 原版中断耗时 | V1 中断耗时 | 原版唤醒延迟 | V1 唤醒延迟 |\n|---:|---:|---:|---:|---:|\n| 0 | 168 µs | 146 µs | 4300 µs | 3492 µs |\n| 256 | 286 µs | 93 µs | 6699 µs | 5653 µs |\n| 2048 | 1351 µs | 85 µs | 4951 µs | **6588 µs** |\n\n这里其实存在两个值得注意的现象。\n\n- 原版中，2048 个失效事件的唤醒延迟反而比 256 个事件更低。\n- V1 中，背景事件全部被提前删除，三个场景在探测任务到期时的堆状态应该非常接近，但唤醒延迟却从 3492 µs 增加到了 6588 µs。\n\n这说明当前 T3 的唤醒延迟指标受到了其他因素的显著影响。\n\n## 二、一次任务唤醒究竟经历了什么\n\n结合源码，可以将整个过程画成下面这条时间线。\n\n```text\n任务预定截止时间\n       │\n       │ ① 等待下一次时钟中断到达\n       │\n       ▼\n时钟中断回调开始\n       │\n       │ ② 中断处理\n       │    ├── update_timer()\n       │    ├── check_events()\n       │    │     ├── 处理失效事件\n       │    │     └── 将探测任务置为 Ready\n       │    └── scheduler_timer_tick()\n       │\n       ▼\n时钟中断回调结束\n       │\n       │ ③ 中断返回及后续调度\n       │\n       ▼\n探测任务恢复执行\n```\n\n因此，当前测量的端到端延迟可以近似拆解为：\n\n\\[\nL_{\\text{total}}\n=\nL_{\\text{wait}}\n+\nT_{\\text{irq}}\n+\nL_{\\text{resume}}\n\\]\n\n其中：\n\n- \\(L_{\\text{wait}}\\) 为截止时间到时钟回调入口的时间。\n- \\(T_{\\text{irq}}\\) 为时钟中断回调执行时间。\n- \\(L_{\\text{resume}}\\) 为回调结束后到探测任务恢复执行的剩余时间。\n\n好在之前的测试已经记录了这些时间戳，我们可以直接使用现有数据计算，无需重新实验。\n\n## 三、对 2048 组逐轮拆解\n\n原始数据见 [原版 tick.csv](test/results/lazy/20261219-161932/tick.csv) 和 [V1 tick.csv](test/results/eager/20261219-162545/tick.csv)。\n\n### 原版\n\n单位均为 µs。\n\n| 轮次 | ① 等待中断 | ② 中断处理 | ③ 后续恢复 | 总延迟 |\n|---|---:|---:|---:|---:|\n| 1 | 1234 | 736 | 7 | 1977 |\n| 2 | 3591 | 1351 | 9 | 4951 |\n| 3 | 4408 | 3781 | 13 | 8202 |\n| 中位数 | **3591** | **1351** | **9** | **4951** |\n\n### V1 主动删除版\n\n| 轮次 | ① 等待中断 | ② 中断处理 | ③ 后续恢复 | 总延迟 |\n|---|---:|---:|---:|---:|\n| 1 | 6492 | 84 | 12 | 6588 |\n| 2 | 6838 | 85 | 11 | 6934 |\n| 3 | 4503 | 95 | 10 | 4608 |\n| 中位数 | **6492** | **85** | **11** | **6588** |\n\n各列独立取中位数，因此中位数行不一定严格相加。\n\n### 直观对比\n\n取两版中各自总延迟恰好等于中位数的那一轮。\n\n```text\n原版（4951 µs）\n\n等待中断  ██████████████████  3591 µs\n中断处理  ███████             1351 µs\n后续恢复  ▏                      9 µs\n\n\nV1（6588 µs）\n\n等待中断  ████████████████████████████████  6492 µs\n中断处理  ▍                                    84 µs\n后续恢复  ▏                                    12 µs\n```\n\n对这两轮进行差值分析：\n\n| 阶段 | V1 相对原版的变化 |\n|---|---:|\n| 等待中断 | **+2901 µs** |\n| 中断处理 | −1267 µs |\n| 后续恢复 | +3 µs |\n| 总延迟 | +1637 µs |\n\n可以看到，中断处理节省了约 1.27 ms，但等待中断的时间却多了约 2.90 ms，抵消了优化收益。\n\n而且还有一个很有价值的对照。两版第三轮等待中断的时间非常接近。\n\n| 指标 | 原版第三轮 | V1 第三轮 |\n|---|---:|---:|\n| 等待中断 | 4408 µs | 4503 µs |\n| 中断处理 | 3781 µs | 95 µs |\n| 总延迟 | 8202 µs | 4608 µs |\n\n当中断到达时机比较接近时，V1 的总唤醒延迟明显更低。当然，这只是一个自然形成的相近样本，还需要更严格的控制实验验证。\n\n---\n\n## 四、为什么 V1 等待中断的时间更长？\n\n这是目前真正需要进一步分析的问题。\n\n### 1. ArceOS 当前采用周期性时钟中断\n\n查看 [axruntime/src/lib.rs:243](arceos/modules/axruntime/src/lib.rs#L243)。\n\n```rust\nconst PERIODIC_INTERVAL_NANOS: u64 =\n    axhal::time::NANOS_PER_SEC / axconfig::TICKS_PER_SEC as u64;\n```\n\n我们的配置为 100 Hz，所以：\n\n\\[\nT_{\\text{tick}} = \\frac{1}{100}s=10ms\n\\]\n\n虽然底层使用了硬件单次定时器 `set_oneshot_timer()`，但内核通过不断设置下一次截止时间，实现了周期性中断。\n\n再看 `update_timer()`：\n\n```rust\nfn update_timer() {\n    let now_ns = axhal::time::monotonic_time_nanos();\n\n    let mut deadline = unsafe {\n        NEXT_DEADLINE.read_current_raw()\n    };\n\n    if now_ns >= deadline {\n        deadline = now_ns + PERIODIC_INTERVAL_NANOS;\n    }\n\n    unsafe {\n        NEXT_DEADLINE.write_current_raw(\n            deadline + PERIODIC_INTERVAL_NANOS\n        )\n    };\n\n    axhal::time::set_oneshot_timer(deadline);\n}\n```\n\n这意味着一个任务即使已经到达自己的睡眠截止时间，也需要等待内核执行下一次定时事件检查。\n\n举个例子：\n\n```text\n时钟中断      时钟中断      时钟中断\n   0 ms         10 ms         20 ms\n    │             │             │\n    ├─────────────┼─────────────┤\n       ↑                        │\n     2 ms                       │\n   任务到期                      │\n       └── 等待 8 ms ──→ 处理\n```\n\n同一个任务，如果恰好在 9 ms 时到期，就只需要等待约 1 ms。\n\n理论上，在理想的周期性时钟下，仅这一项就可能产生接近 0～10 ms 的延迟差异。\n\n### 2. 当前 T3 已经尝试控制中断相位，但控制得还不够严格\n\n查看 [test/src/t3.rs:7](test/src/t3.rs#L7)。\n\n```rust\ndelay(20);\n\nlet target = observe::with(|s| {\n    s.target = s.checkpoint + 2_000 * MS + TICK / 2;\n    s.probe_id = axtask::current().id().as_u64();\n    s.target\n});\n```\n\n后面又设置：\n\n```rust\nlet due = target + MS;\nuntil(due);\n```\n\n按照设计，假设最近一次中断发生在 0 ms：\n\n```text\n2000 ms       2005 ms  2006 ms       2010 ms\n   │              │        │             │\n  tick        背景截止   探测截止        tick\n                           └── 4 ms ────→│\n```\n\n理想情况下，探测任务应该等待约 4 ms 后进入时钟中断。\n\n但这里有两个问题。\n\n**第一，`checkpoint` 记录的是实际进入时钟回调的时间。**\n\n在 [observe.rs:136](test/src/observe.rs#L136) 中：\n\n```rust\nTick { wall, elapsed } => {\n    s.checkpoint = wall;\n}\n```\n\n实际中断入口可能已经相对于硬件预定时间存在偏差。\n\n**第二，探测截止时间距离采样基准有约 200 个 tick。**\n\n在这段时间里，只要出现中断响应波动、虚拟机调度抖动，或者 `update_timer()` 重新设置周期基准，就可能改变最终相位。\n\n所以，尽管两版使用了相同的截止时间计算公式，实际等待下一次中断的时间依然可能不同。\n\n### 3. 原始数据也证实了这一点\n\n我进一步提取了探测任务唤醒前后两次时钟回调的实际间隔。\n\n| 版本 | 轮次 | 截止前一次中断距截止时间 | 两次中断实际间隔 | 截止后等待时间 |\n|---|---|---:|---:|---:|\n| 原版 | 1 | 7.900 ms | 9.134 ms | 1.234 ms |\n| 原版 | 2 | 6.465 ms | 10.056 ms | 3.591 ms |\n| 原版 | 3 | 4.433 ms | 8.841 ms | 4.408 ms |\n| V1 | 1 | 4.838 ms | 11.330 ms | 6.492 ms |\n| V1 | 2 | 3.741 ms | 10.579 ms | 6.838 ms |\n| V1 | 3 | 5.636 ms | 10.139 ms | 4.503 ms |\n\n从这组数据看，两个因素都对结果产生了影响：\n\n- 探测任务的截止时间在时钟周期中的相对位置不同。\n- 相邻两次时钟回调的实际间隔也不同。\n\n这两个因素与主动删除的因果关系，目前尚未确定。\n\n---\n\n## 五、有没有可能确实是 V1 导致的？\n\n**有可能，但需要区分直接影响和间接影响。**\n\nV1 的主动删除发生在 [timers.rs:33](arceos/modules/axtask/src/timers.rs#L33)。\n\n```rust\nlet _guard = NoPreemptIrqSave::new();\n\nif !timed_out {\n    self.cancel_local();\n}\n\ncurr.timer_ticket_expired();\n```\n\n这里扫描整个堆时关闭了本地中断。\n\n因此确实存在一种性能风险：\n\n```text\n正在扫描定时器堆\n        │\n        ├── 关闭中断\n        │\n        ├── 时钟中断预定时间到达\n        │\n        ├── 继续执行扫描\n        │\n        └── 恢复中断\n                │\n                └── 延迟处理时钟中断\n```\n\n如果出现这种情况，主动删除可能使得中断处理本身变快，却延迟了中断的响应。\n\n不过，当前 T3 的测试代码还有一个重要约束，见 [t3.rs:13](test/src/t3.rs#L13)。\n\n```rust\nlet slot = burst(n, 0, Some(target), |_| {});\n\nassert!(\n    wall() + TICK < target,\n    \"setup overlapped observation\"\n);\n```\n\n所有提前唤醒和主动删除操作都在探测截止时间至少 11 ms 之前完成。\n\n而且 T3 使用单个工作任务连续发起请求，V1 中每轮删除后，定时器堆的规模通常很小。\n\n因此：\n\n- **主动扫描直接阻塞探测任务到期时的中断**，在现有 T3 场景下可能性较低。\n- **主动扫描在准备阶段影响了时钟相位**，仍然有可能。\n- **QEMU 本身的计时和宿主机调度波动**，也可能影响结果。\n\n现有数据不足以将后两种情况分离。\n\n---\n\n## 六、我建议在 V2 之前补充一个针对性的验证\n\n我认为不需要大规模扩展测试，只需要对 T3 做少量调整，解决目前的因果判断问题。\n\n### 测试一：增加重复次数，拆分唤醒延迟\n\n目前每组只有三个样本，而等待中断的波动已经达到数毫秒。\n\n建议单独运行 T3，每组重复 20～30 次，保留现有的三个背景规模。\n\n增加以下统计指标。\n\n| 指标 | 目的 |\n|---|---|\n| 截止时间到中断入口 | 判断中断到达是否变晚 |\n| 中断回调耗时 | 判断定时器清理的直接收益 |\n| 中断入口到任务恢复 | 衡量内核开始处理后的实际响应性能 |\n| 截止时间到任务恢复 | 衡量整体用户可感知延迟 |\n\n其中第三项非常值得加入。\n\n根据已有三轮数据计算：\n\n| 背景事件数 | 原版中断入口至恢复 | V1 中断入口至恢复 |\n|---:|---:|---:|\n| 0 | 203 µs | 175 µs |\n| 256 | 304 µs | 107 µs |\n| 2048 | **1360 µs** | **96 µs** |\n\n2048 组改善了约 **92.9%**。\n\n这个指标能够更直接地衡量定时事件清理机制的优化效果。\n\n### 测试二：记录硬件中断的预定触发时间\n\n这是我认为最重要的一项补充。\n\n现有测试只知道中断实际何时到达，还不知道它原本应该何时到达。\n\n可以在 `update_timer()` 设置硬件定时器时记录：\n\n```rust\naxhal::time::set_oneshot_timer(deadline);\n```\n\n这里的 `deadline` 就是下一次硬件中断的预定时间。\n\n这样就能够进一步拆分：\n\n\\[\n\\begin{aligned}\nL_{\\text{wait}}\n={}&(T_{\\text{irq予定}}-T_{\\text{task截止}})\\\\\n&+(T_{\\text{irq实际}}-T_{\\text{irq予定}})\n\\end{aligned}\n\\]\n\n即：\n\n| 时间段 | 反映的问题 |\n|---|---|\n| 任务截止 → 硬件中断预定时间 | 周期性时钟带来的等待 |\n| 硬件中断预定时间 → 实际回调入口 | 中断响应延迟 |\n\n如果 V1 主要增加了第一项，说明测试相位需要进一步控制。\n\n如果 V1 持续增加了第二项，就需要认真排查主动删除过程中关闭中断的影响。\n\n### 测试三：主动删除与正常任务到期重叠\n\n这一项可以作为可选补充。\n\n利用现有扫描测试的背景任务，让堆中保留 1024 个有效事件，同时持续执行主动取消操作，并让一个正常探测任务在扫描期间到期。\n\n这能够直接验证 V1 的全堆扫描是否会影响其他任务的中断响应。\n\n---\n\n## 七、目前对问题严重性的判断\n\n| 问题 | 当前判断 |\n|---|---|\n| V1 是否减少了定时事件处理开销 | 已明确验证 |\n| V1 是否改善了进入中断后的恢复速度 | 已明确验证 |\n| V1 是否导致整体唤醒延迟增加 | 有异常现象，尚未确定因果关系 |\n| V1 是否可能因关中断扫描产生额外延迟 | 存在风险，需要针对性验证 |\n| 100 Hz 周期性时钟是否限制唤醒精度 | 是，属于独立的系统设计问题 |\n\n**我建议先暂停 V2 的方案选择，优先完成前两项补充验证。**\n\n如果最终发现主要原因是时钟相位和实验波动，我们就可以继续考虑 BTreeMap 等降低取消成本的方案。\n\n如果发现 V1 确实显著增加了中断响应延迟，那么 V2 就需要增加一个明确的优化目标，即缩短主动删除路径中的关中断临界区。这也会直接影响我们对批量清理和底层数据结构的选择。\n\n本次分析仅使用现有源码和实验记录，没有修改文件或重新运行实验。"
+    },
+    {
+      "id": 66,
+      "turn_id": 13,
+      "timestamp": "2026-12-19T22:46:01.734+08:00",
+      "role": "user",
+      "kind": "prompt",
+      "content": "可以，第三个也做一下"
+    },
+    {
+      "id": 67,
+      "turn_id": 13,
+      "timestamp": "2026-12-19T22:46:06.691+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我会把三项验证一起做完。前两项用同一批 T3 样本拆分时钟相位和中断响应延迟，第三项让正常任务在连续取消期间到期，并记录是否真的撞上关中断区间。两版都跑，暂不改 V2，也不提交或推送。"
+    },
+    {
+      "id": 68,
+      "turn_id": 13,
+      "timestamp": "2026-12-19T22:47:49.437+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我会保留原 T3 的负载，再单独做重叠测试。重叠组用真实的 `wait_timeout()` 和提前通知，让探测任务的截止时间对准已设置的硬件中断。这样可以区分扫描占用了多少时间，以及一次具体的中断是否真的被它挡住。"
+    },
+    {
+      "id": 69,
+      "turn_id": 13,
+      "timestamp": "2026-12-19T22:50:29.804+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "重叠测试的试跑已经记录到硬件预定时刻落在扫描区间内的样本。正式 T3 正在按每版 20 次独立启动采集，每轮交替两版的先后顺序。除了回调入口和结束时间，这次也记录了任务变为 `Ready` 的时刻。"
+    },
+    {
+      "id": 70,
+      "turn_id": 13,
+      "timestamp": "2026-12-19T22:51:44.502+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "前四对 T3 样本已经通过校验。每条新记录都能和原有的 `probe=1` 中断、回调耗时及恢复时间对上。我也会保留带符号的时钟相位差，因为预定在任务截止前的中断如果晚到，也可能正好唤醒任务。"
+    },
+    {
+      "id": 71,
+      "turn_id": 13,
+      "timestamp": "2026-12-19T22:52:45.935+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "目前完成的样本里，2048 组的 V1 从回调入口到恢复执行仍明显更快，端到端延迟也暂时低于原版。我会等 20 对数据齐全后再下结论，尤其会检查硬件预定时刻到回调入口这一段有没有系统性变慢。"
+    },
+    {
+      "id": 72,
+      "turn_id": 13,
+      "timestamp": "2026-12-19T22:54:46.872+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我重新核对了原来三轮的逐次记录。2048 组里，V1 的三次回调都在 95 µs 内结束，但其中两次在任务截止后超过 6 ms 才进入回调。新测试会把这段等待拆开，同时单独检查取消扫描与到期真正重叠时的影响。"
+    },
+    {
+      "id": 73,
+      "turn_id": 13,
+      "timestamp": "2026-12-19T22:55:58.358+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "T3 的 20 对启动已全部通过。2048 组的端到端中位数从 7115 µs 降到 4192.5 µs，20 对中有 18 对更快。另两对确实出现了你担心的现象，我会把其中一对的分段数据列出来。重叠测试也已开始。"
+    },
+    {
+      "id": 74,
+      "turn_id": 13,
+      "timestamp": "2026-12-19T22:56:58.910+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "重叠测试有一次启动在准备阶段错过了预定的 500 µs 窗口，断言按预期中止。我保留了失败日志，用同一镜像重跑整次启动，继续按原顺序采集，没有放宽判定条件。"
+    },
+    {
+      "id": 75,
+      "turn_id": 13,
+      "timestamp": "2026-12-19T22:58:11.239+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "重叠测试已经记录到预定中断落在 `list.cancel()` 扫描区间内的样本。1024 个有效事件时，部分扫描在到点后还持续了几十微秒。我会把这段时间与实际进入回调的等待分开报告，避免把 QEMU 的整段延迟都算到扫描头上。"
+    },
+    {
+      "id": 76,
+      "turn_id": 13,
+      "timestamp": "2026-12-19T22:59:29.947+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "普通时钟下，1024 组有 134/160 次到期与扫描重叠。命中时，扫描在到点后继续运行的中位数是 17 µs，最长 50 µs。指令计数对照也已跑完，我正在核对它能否单独显示这部分等待，并回归默认测试。"
+    },
+    {
+      "id": 77,
+      "turn_id": 13,
+      "timestamp": "2026-12-19T23:00:59.759+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "指令计数对照把影响定位到了回调入口之前。1024 组连续取消时，两版回调主体都是 2.2 虚拟 µs，但 V1 到点后还要扫描约 9.3 虚拟 µs。默认测试和关闭观测功能的编译检查也已通过，我正在做最后的数据与文档核对。"
+    },
+    {
+      "id": 78,
+      "turn_id": 13,
+      "timestamp": "2026-12-19T23:01:44.966+08:00",
+      "role": "assistant",
+      "kind": "final_answer",
+      "content": "三项验证都做完了。结果比较明确，**原来 T3 的端到端延迟上升没有稳定复现，但主动删除确实存在另一种唤醒延迟风险。**\n\n详细分析和图表已整理到 [T3 唤醒延迟复测.md](docs/T3唤醒延迟复测.md)。\n\n## 1. T3 扩大样本复测\n\n两版各独立启动 20 次，交替运行顺序。下表均为中位数，单位为 µs。\n\n| 背景请求数 | 回调耗时 原版 → V1 | 端到端延迟 原版 → V1 | V1 更快的轮数 |\n|---:|---:|---:|---:|\n| 0 | 148.5 → 180 | 4741.5 → 4404 | 12/20 |\n| 256 | 630 → 98.5 | 4303.5 → 3942 | 13/20 |\n| 2048 | 2928 → 107 | 7115 → 4192.5 | 18/20 |\n\n2048 组端到端延迟下降了 **41.1%**。\n\n![T3 唤醒延迟拆分](docs/results/latency/t3/latency.png)\n\n## 2. 为什么原来会出现反向结果？\n\n这次增加了定时器预定中断时刻、回调入口、任务就绪和恢复执行等观测点。\n\n复测第 6 对再次出现了原来的现象。\n\n| 延迟分段（µs） | 原版 | V1 |\n|---|---:|---:|\n| 等待预定中断 | 982 | 1754 |\n| 预定中断到回调入口 | 628 | 2834 |\n| 回调主体 | 2058 | 76 |\n| 回调结束到恢复 | 10 | 15 |\n| **端到端** | **3678** | **4679** |\n\nV1 在进入回调前多等了 2978 µs，抵消了回调阶段的收益。\n\n而 T3 的全部主动取消在探测任务到期前至少 11 ms 就已完成。因此，这里的延迟上升不能归因于到期时正在进行的取消扫描。\n\n## 3. 主动取消真的会阻碍正常任务唤醒吗？\n\n**会。这是第三项补充测试发现的关键问题。**\n\n让正常任务恰好在连续取消期间到期，并在堆中保留 1024 个有效事件。\n\n普通 QEMU 时钟下，160 次采样中有 134 次到期与扫描重叠。命中时，截止时间之后仍在扫描的时间中位数为 17 µs，最长达到 50 µs。\n\n进一步使用指令计数模式排除部分宿主机调度干扰，结果如下。\n\n| 1024 个有效事件 | 原版 | V1 |\n|---|---:|---:|\n| 预定中断到回调入口 | 1.2 | 9.5 |\n| 回调主体 | 2.2 | 2.2 |\n| 端到端延迟 | 4.2 | 13.9 |\n\n单位为虚拟 µs，不能直接换算成实机耗时。\n\n![取消重叠测试](docs/results/latency/icount/overlap.png)\n\n这说明 `NoPreemptIrqSave` 保护下的全堆扫描确实可能推迟正常中断处理。\n\n## 4. 对 V2 的建议\n\n现在优化优先级更加明确了。\n\n1. **优先缩短主动取消的关中断时间**，尤其是有效事件较多时的扫描。\n2. 保留 V1 及时释放任务引用的能力，避免重新引入 T4 资源滞留。\n3. 保留 T3 和此次新增的重叠测试，分别验证集中到期和连续取消两种场景。\n4. 暂时无需调整时钟频率、调度器或 GC。\n\n测试代码、[测试设计](docs/测试设计.md)、[复现说明](test/README.md) 和可视化结果均已更新。默认测试、格式检查及关闭观测功能的编译检查均通过。重叠测试有一次因错过准备窗口而中止，已保留失败日志并使用同一镜像重跑。\n\n尚未实施 V2，未 commit 或 push。"
+    },
+    {
+      "id": 79,
+      "turn_id": 14,
+      "timestamp": "2026-12-19T23:07:30.980+08:00",
+      "role": "user",
+      "kind": "prompt",
+      "content": "那我们根据现在的结果重新调整优化方案？比如先基于当前问题，避免一下全堆扫描？"
+    },
+    {
+      "id": 80,
+      "turn_id": 14,
+      "timestamp": "2026-12-19T23:07:34.316+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我先对照 V1 的取消路径、底层定时器实现和刚才的复测结果，看看哪种方案能去掉全堆扫描，同时保住 T4 的回收收益。这轮先讨论方案，不改代码。"
+    },
+    {
+      "id": 81,
+      "turn_id": 14,
+      "timestamp": "2026-12-19T23:08:53.828+08:00",
+      "role": "assistant",
+      "kind": "final_answer",
+      "content": "我认为现在可以把 V2 的优化目标明确下来了。**保留 V1 的主动删除机制，改变定时事件的组织方式，避免取消时的全堆扫描。**\n\n这也是目前实验结果最支持的优化方向。\n\n## 一、重新梳理优化目标\n\n经过前两轮实验，我们已经定位了两类不同的问题。\n\n| 问题 | V0 惰性删除 | V1 主动删除 | V2 目标 |\n|---|---|---|---|\n| 失效事件积累 | 严重 | 已解决 | 保持 |\n| 集中到期的中断开销 | 较高 | 显著降低 | 保持 |\n| 已退出任务及内核栈滞留 | 严重 | 已解决 | 保持 |\n| 大量有效事件下的取消开销 | 较低 | O(n) | 降至 O(log n) 或更低 |\n| 取消期间的中断响应 | 无主动扫描 | 存在额外阻塞 | 尽量缩短 |\n\n尤其是最新的重叠测试，说明全堆扫描的影响已经从取消操作自身的性能扩展到了其他任务的响应延迟。\n\n因此，暂时不需要调整调度器、GC 或时钟机制。\n\n## 二、当前实现的根本问题\n\n在 [timers.rs](arceos/modules/axtask/src/timers.rs#L43) 中，V1 通过 ticket 取消事件。\n\n```rust\nlist.cancel(|event| {\n    if event.ticket_id != self.ticket_id {\n        return false;\n    }\n    // ...\n    true\n});\n```\n\n但是底层 `timer_list 0.1.0` 的实现是：\n\n```rust\npub fn cancel<F>(&mut self, condition: F)\nwhere\n    F: Fn(&E) -> bool,\n{\n    // TODO: performance optimization\n    self.events.retain(|e| !condition(&e.event));\n}\n```\n\n甚至上游源码自己也留了一个性能优化 TODO。\n\n我们已经知道要删除哪个事件，但 `BinaryHeap` 没有提供根据 ticket 直接定位事件的能力，因此仍然需要遍历整个堆。\n\n这就是 V2 需要解决的核心问题。\n\n## 三、几种可行方案\n\n| 方案 | 取消复杂度 | 资源及时回收 | 实现工作量 | 推荐程度 |\n|---|---|---|---|---|\n| 批量清理 | 单次清理 O(n)，可摊销 | 有滞留风险 | 较小 | ★★ |\n| 强引用与事件分离 | 可做到 O(1) 或 O(log n) | 可以 | 中等 | ★★★ |\n| `BTreeMap` 有序映射 | O(log n) | 可以 | 较小 | ★★★★★ |\n| 索引堆 Indexed Heap | O(log n) | 可以 | 较大 | ★★★★ |\n\n### 方案 A：批量清理\n\n累计一定数量的失效事件后，再统一执行一次 `retain()`。\n\n这个方案现在的优先级应该降低。\n\n- 少量取消可能长期达不到清理阈值，重新引入 T4 的资源滞留。\n- 真正触发清理时仍然需要全堆扫描。\n- 单次长时间关中断的问题依然存在。\n\n它能够改善平均取消成本，但对我们新发现的中断响应问题帮助有限。\n\n### 方案 B：将任务强引用与定时事件分离\n\n堆中仅存储截止时间和 ticket，另外维护 ticket 到任务引用的映射。\n\n```text\nBinaryHeap                    活跃任务映射\n┌─────────────────┐          ┌──────────────────┐\n│ deadline, id=1  │          │ id=1 → Task A    │\n│ deadline, id=2  │          │ id=2 → Task B    │\n│ deadline, id=3  │          │ id=3 → Task C    │\n└─────────────────┘          └──────────────────┘\n```\n\n取消时只删除映射中的任务引用。这样可以及时释放任务资源。\n\n不过堆中的失效记录仍然存在，T1 的积累问题和 T3 的集中弹出问题可能重新出现。\n\n这个方案适合研究资源生命周期与惰性删除的关系，但不太符合我们希望同时保留 V1 三项收益的目标。\n\n## 四、我最推荐的方案：使用 BTreeMap\n\n这是我认为目前最适合课程实验的 V2 方案。\n\n### 1. 数据结构设计\n\n将当前每个 CPU 的定时器结构：\n\n```rust\nTimerList<TaskWakeupEvent>\n```\n\n替换为：\n\n```rust\nBTreeMap<(TimeValue, u64), TaskWakeupEvent>\n```\n\n其中键由两个字段组成：\n\n- `TimeValue` 表示截止时间，保证事件有序。\n- `u64` 表示 ticket，区分截止时间相同的事件。\n\n例如：\n\n```text\n         BTreeMap\n\n (100ms, 3)  → Task A\n (100ms, 7)  → Task B\n (150ms, 2)  → Task C\n (200ms, 5)  → Task D\n (300ms, 8)  → Task E\n```\n\n假设 Task D 提前结束等待，直接执行：\n\n```rust\ntimers.remove(&(deadline, ticket_id));\n```\n\n即可定位并删除对应事件。\n\n其他任务不需要逐个检查。\n\n### 2. 为什么这个方案特别适合当前代码？\n\n因为我们已经拥有实现它所需的全部信息。\n\n当前 [Alarm](arceos/modules/axtask/src/timers.rs#L25) 保存了：\n\n```rust\npub(super) struct Alarm {\n    ticket_id: u64,\n\n    #[cfg(feature = \"smp\")]\n    cpu_id: usize,\n}\n```\n\nV2 只需要额外保存注册时的截止时间。\n\n```rust\npub(super) struct Alarm {\n    deadline: TimeValue,\n    ticket_id: u64,\n\n    #[cfg(feature = \"smp\")]\n    cpu_id: usize,\n}\n```\n\n这样就可以使用完整的键进行删除，不需要额外维护 ticket 到位置的索引表。\n\n三个主要操作也比较直观。\n\n| 操作 | V1 BinaryHeap | V2 BTreeMap |\n|---|---|---|\n| 注册事件 | `push()` | `insert()` |\n| 提前取消 | `retain()` | `remove()` |\n| 获取并移除最早到期事件 | `peek()` + `pop()` | `first_entry()` + `remove_entry()` |\n\n### 3. 复杂度变化\n\n| 操作 | V1 | V2 |\n|---|---:|---:|\n| 插入事件 | O(log n) | O(log n) |\n| 查看最早事件 | O(1) | O(log n) |\n| 删除最早事件 | O(log n) | O(log n) |\n| 取消指定事件 | **O(n)** | **O(log n)** |\n| 空间复杂度 | O(n) | O(n) |\n\n需要注意 BTreeMap 的代价。\n\n- 树节点具有额外的内存开销。\n- 查看最早事件的复杂度增加，可能影响每次时钟中断的检查成本。\n- 插入和删除可能涉及节点分裂、合并及内存分配，仍发生在中断保护区内。\n- 小规模负载下，连续内存布局的二叉堆可能更快。\n\n这些都是值得通过实验验证的性能权衡。\n\n### 4. 对现有代码的影响\n\n预计主要集中在 [timers.rs](arceos/modules/axtask/src/timers.rs)。\n\n| 模块 | 修改内容 |\n|---|---|\n| `TIMER_LIST` | 更换底层容器 |\n| `Alarm` | 增加 deadline |\n| `set_alarm_wakeup()` | 按组合键插入事件 |\n| `cancel_local()` | 按组合键删除事件 |\n| `check_events()` | 按顺序提取到期事件 |\n| `init()` | 初始化 BTreeMap |\n\n`wait_queue.rs`、`task.rs`、调度器和 GC 基本可以保持不变。\n\nRust 的 `alloc::collections::BTreeMap` 可以在当前 `no_std + alloc` 环境下使用，也不需要引入新的第三方依赖。\n\n**预计核心实现为几十行级别的修改，工作量比较适合课程实验。**\n\n### 5. 如何保证 T4 不回退？\n\n继续沿用 V1 的生命周期管理。\n\n```text\n任务提前结束等待\n        ↓\n根据 (deadline, ticket) 删除事件\n        ↓\n释放事件持有的 AxTaskRef\n        ↓\n清除 timer_ticket\n        ↓\n任务正常退出\n        ↓\nGC 可以及时回收任务及内核栈\n```\n\n这里没有批量清理阈值，也没有等待截止时间再回收的过程。\n\n同时保留现有 ticket 校验和跨 CPU 恢复时的回退逻辑。跨 CPU 下的资源及时回收仍属于当前方案的局限，本轮继续以单核为主要验证环境。\n\n## 五、另一个值得考虑的方案：索引堆\n\n如果希望继续使用二叉堆，可以自行实现 Indexed Heap。\n\n在堆之外维护事件所在位置。\n\n```text\n最小堆                           位置索引\n\n          A                     A → 0\n        /   \\                   B → 1\n       B     C                  C → 2\n      / \\                       D → 3\n     D   E                      E → 4\n```\n\n删除 B 时：\n\n1. 通过索引找到 B 的位置。\n2. 将最后一个元素 E 移到 B 的位置。\n3. 对 E 进行上浮或下沉。\n4. 同步维护发生移动的元素索引。\n\n使用能够 O(1) 定位和更新位置的索引设计，可以实现 O(log n) 删除，同时保留 O(1) 的堆顶查询。\n\n但 Rust 标准库的 `BinaryHeap` 不直接提供这些操作，需要自行实现堆的内部调整逻辑，还要保证索引和堆始终一致。\n\n相比 BTreeMap，代码量和正确性验证工作都会明显增加。\n\n如果后续发现 BTreeMap 在正常到期处理方面产生了明显的额外开销，可以再考虑这个方向。\n\n## 六、V2 测试计划如何调整\n\n现有测试已经比较充分，我建议继续复用，只增加一项轻量的检查。\n\n| 测试 | 验证目标 | 优先级 |\n|---|---|---|\n| T0 | 等待语义正确，补查相同 deadline 的事件能否独立取消 | 必须 |\n| T1 | 保持失效事件零积累 | 必须 |\n| T3 | 保持集中到期处理收益 | 必须 |\n| T4 | 100 ms 后 32 个任务及其 8 MiB 栈全部回收 | 必须 |\n| Scan | 验证取消成本随有效事件数量的增长趋势 | **重点** |\n| Overlap | 验证取消期间的中断响应延迟 | **重点** |\n| 正常到期测试 | 检查更换容器后正常事件处理的额外开销 | 补充 |\n\n其中正常到期测试可以很简单。复用当前 `scan.rs` 创建睡眠任务的逻辑，设置不同数量的有效事件，分别观察尚未到期时的 `check_events()` 耗时和集中自然到期时的处理耗时。\n\n另外，Overlap 的观测范围需要统一为取消操作的起止时间，让 V1 的 `retain()` 和 V2 的 `remove()` 可以直接比较。\n\n---\n\n## 七、最终建议\n\n我建议整个实验形成以下三个版本的演进关系。\n\n```text\nV0  惰性删除 + BinaryHeap\n │\n │  解决失效事件积累、中断集中清理、资源滞留\n ▼\nV1  主动删除 + BinaryHeap\n │\n │  解决全堆扫描、取消成本和关中断时间\n ▼\nV2  主动删除 + BTreeMap\n```\n\n这样课程实验的逻辑也比较完整。每次优化都有前一轮实验暴露的具体问题作为依据，最终能够比较不同数据结构与删除策略之间的性能权衡。\n\n**我倾向于先做 BTreeMap 版本。** 如果它能够显著降低 Scan 和 Overlap 的开销，同时保持 T1、T3、T4 的收益，就可以考虑将其作为最终优化方案，无需继续增加实现复杂度。\n\n目前仅进行了源码和方案分析，没有修改代码或文档。"
+    },
+    {
+      "id": 82,
+      "turn_id": 15,
+      "timestamp": "2026-12-19T23:09:20.294+08:00",
+      "role": "user",
+      "kind": "prompt",
+      "content": "先给我讲解一下BTreeMap的直观逻辑"
+    },
+    {
+      "id": 83,
+      "turn_id": 15,
+      "timestamp": "2026-12-19T23:10:30.510+08:00",
+      "role": "assistant",
+      "kind": "final_answer",
+      "content": "我们可以先从最基本的逻辑理解 `BTreeMap`，再看看它为什么适合我们的定时器场景。\n\n## 一、BTreeMap 是什么？\n\n把它的名字拆开来看。\n\n- **Map**：键值映射，通过一个 Key 找到对应的 Value。\n- **BTree**：B 树，一种平衡的多路搜索树，负责按照 Key 的大小组织数据。\n\n假设我们有以下几个定时事件。\n\n| Key（截止时间） | Value（唤醒事件） |\n|---:|---|\n| 500 ms | Task A |\n| 100 ms | Task B |\n| 300 ms | Task C |\n| 200 ms | Task D |\n| 400 ms | Task E |\n\n无论按照什么顺序插入，`BTreeMap` 都会自动维护 Key 的有序性。\n\n从逻辑上看，它们始终按照下面的顺序排列。\n\n```text\n100 ms → Task B\n200 ms → Task D\n300 ms → Task C\n400 ms → Task E\n500 ms → Task A\n```\n\n因此，我们既可以找到最早到期的事件，也可以根据指定的 Key 查找、删除某个事件。\n\n那么，它是怎么高效地维护这种有序性的？\n\n## 二、从二叉搜索树理解 B 树\n\n### 1. 二叉搜索树\n\n假设我们有一棵普通的二叉搜索树。\n\n```text\n                [40]\n               /    \\\n            [20]    [60]\n           /   \\    /   \\\n         [10] [30] [50] [70]\n```\n\n它遵循一个简单的规则。\n\n- 左子树中的元素都比当前节点小。\n- 右子树中的元素都比当前节点大。\n\n现在要查找 50。\n\n```text\n40 → 50 更大，向右\n60 → 50 更小，向左\n50 → 找到\n```\n\n每次比较都可以排除一部分搜索范围。\n\n如果树保持平衡，查找复杂度就是 O(log n)。\n\n### 2. B 树\n\nB 树在这个基础上做了一个重要的扩展。\n\n**一个节点可以存储多个有序的 Key，并拥有多个子节点。**\n\n例如，下面是一棵简化的 B 树。\n\n```text\n                    [ 30 | 60 ]\n                   /     |     \\\n                  /      |      \\\n          [10 | 20]  [40 | 50]  [70 | 80 | 90]\n```\n\n根节点中的 30 和 60 将整个数据范围划分为三个部分。\n\n```text\n       小于 30       30 到 60 之间       大于 60\n          ↓                ↓                ↓\n      [10 | 20]        [40 | 50]      [70 | 80 | 90]\n```\n\n现在查找 50。\n\n1. 在根节点中发现 `30 < 50 < 60`。\n2. 进入中间的子节点。\n3. 在 `[40 | 50]` 中找到 50。\n\n整个过程只访问了两层节点。\n\n实际的 B 树中，一个节点可以存储更多的元素，因此即使数据量很大，树的高度通常也比较低。\n\n## 三、B 树如何保持平衡？\n\n这是 B 树比较巧妙的地方。\n\n为了方便理解，我们假设每个节点最多存储三个 Key。\n\n### 插入操作\n\n现在有一个已经存满的节点。\n\n```text\n[10 | 20 | 30]\n```\n\n继续插入 40，就需要进行节点分裂。\n\n可以将中间元素 20 提升到父节点。\n\n```text\n           [20]\n          /    \\\n       [10]   [30 | 40]\n```\n\n继续插入 50。\n\n```text\n           [20]\n          /    \\\n       [10]   [30 | 40 | 50]\n```\n\n再插入 60，右侧节点需要分裂，将 40 提升到父节点。\n\n```text\n                [20 | 40]\n               /    |    \\\n            [10]  [30]  [50 | 60]\n```\n\n如果父节点也满了，就继续向上分裂。\n\n通过这种方式，B 树能够保持所有叶子节点处在同一层，避免退化成很长的链表。\n\n### 删除操作\n\n删除时也类似。\n\n假设现在有：\n\n```text\n                [30 | 60]\n               /    |    \\\n        [10 | 20] [40 | 50] [70 | 80 | 90]\n```\n\n删除 50，可以直接定位到中间节点，然后移除。\n\n```text\n                [30 | 60]\n               /    |    \\\n        [10 | 20]   [40]   [70 | 80 | 90]\n```\n\n如果删除后某个节点的元素过少，B 树会通过向相邻节点借元素或者合并节点来维持平衡。\n\n这些操作都由 Rust 的 `BTreeMap` 内部完成，我们不需要自己实现。\n\n## 四、它和当前的 BinaryHeap 有什么本质区别？\n\n这一点对于我们的实验最重要。\n\n### 当前的最小堆 BinaryHeap\n\n假设定时事件按照截止时间构成如下最小堆。\n\n```text\n                  10\n                /    \\\n              30      20\n             /  \\    /  \\\n           70   50  40   60\n```\n\n最小堆只保证：\n\n> 父节点的截止时间不大于子节点的截止时间。\n\n所以，获取最早到期事件非常方便，直接查看堆顶就可以了。\n\n但是，如果我们想删除 50 呢？\n\n```text\n                  10\n                /    \\\n              30      20\n             /  \\    /  \\\n           70  【50】40   60\n```\n\n我们无法根据 50 的大小直接判断它位于左子树还是右子树，因为两个子树的取值范围可能重叠。\n\n当前 ArceOS 使用的 `retain()` 就会遍历整个堆。\n\n### BTreeMap\n\n对于 B 树：\n\n```text\n                [30 | 60]\n               /    |    \\\n        [10 | 20] [40 | 50] [70 | 80 | 90]\n```\n\n我们知道 `30 < 50 < 60`，因此可以直接排除左右两个子树。\n\n这就是两者最大的区别。\n\n| 特性 | BinaryHeap | BTreeMap |\n|---|---|---|\n| 排序关系 | 父子节点局部有序 | 所有 Key 具有全局顺序 |\n| 查找最小元素 | O(1) | O(log n) |\n| 查找指定元素 | O(n) | O(log n) |\n| 删除指定元素 | O(n) | O(log n) |\n| 插入元素 | O(log n) 最坏情况 | O(log n) |\n| 存储结构 | 连续数组 | 多路平衡树 |\n\n堆非常适合反复获取最小元素。B 树则同时支持有序访问和指定元素的快速查找。\n\n## 五、具体到我们的 ArceOS 定时器\n\n这里还有一个问题。**不同的任务可能具有相同的截止时间。**\n\n例如：\n\n```text\n100 ms → Task A\n100 ms → Task B\n100 ms → Task C\n```\n\n如果我们直接使用：\n\n```rust\nBTreeMap<TimeValue, TaskWakeupEvent>\n```\n\n由于 Map 的 Key 必须唯一，后面插入的事件会覆盖前面的事件。\n\n因此，我们可以利用 ArceOS 已经存在的 ticket 机制，构建一个组合键。\n\n```rust\nBTreeMap<(TimeValue, u64), TaskWakeupEvent>\n```\n\n即：\n\n```text\nKey   = (deadline, ticket_id)\nValue = TaskWakeupEvent\n```\n\nRust 对元组采用字典序比较，先比较第一个元素，相等时再比较第二个元素。\n\n最终得到类似以下的数据结构。\n\n```text\n                    [(200, 4) | (400, 6)]\n                    /         |          \\\n                   /          |           \\\n        ┌──────────────┐ ┌──────────┐ ┌──────────┐\n        │ (100, 1) → A │ │(300,5)→E│ │(500,7)→G│\n        │ (100, 2) → B │ └──────────┘ └──────────┘\n        │ (100, 3) → C │\n        └──────────────┘\n```\n\n根节点中的键也分别关联对应的任务事件，图中为简洁省略了它们的 Value。\n\n这样就同时满足了两个需求。\n\n- 按照 deadline 排序，方便处理到期事件。\n- 通过 deadline 和 ticket 的组合唯一定位某个事件，方便主动删除。\n\n### 场景一：注册定时事件\n\nTask B 注册一个定时器。\n\n```rust\ntimers.insert((deadline, ticket_id), event);\n```\n\nBTreeMap 自动将它放到正确的位置。\n\n### 场景二：任务提前被唤醒\n\n假设 Task B 提前收到通知。\n\n```rust\ntimers.remove(&(deadline, ticket_id));\n```\n\n对应的事件被直接定位并移除。\n\n```text\n删除前                    删除后\n\n(100, 1) → Task A         (100, 1) → Task A\n(100, 2) → Task B    →    \n(100, 3) → Task C         (100, 3) → Task C\n(200, 4) → Task D         (200, 4) → Task D\n```\n\n事件持有的任务强引用也随之释放，不需要等到原截止时间。\n\n这就保留了 V1 对 T4 的优化收益。\n\n### 场景三：时钟中断处理\n\n时钟中断到来时，仍然可以按照截止时间依次处理事件。\n\n简化的逻辑如下。\n\n```rust\nwhile let Some(entry) = timers.first_entry() {\n    if entry.key().0 > now {\n        break;\n    }\n\n    let (_, event) = entry.remove_entry();\n    event.callback(now);\n}\n```\n\n每次取出最早的事件，如果已经到期就执行回调，否则结束本轮处理。\n\n这与现有 `check_events()` 的整体逻辑基本一致。\n\n## 六、为什么我觉得它适合我们的实验？\n\n假设当前存在 1024 个有效定时事件，现在需要取消其中一个。\n\n| 机制 | 理论上的查找规模 |\n|---|---|\n| V1 全堆扫描 | 检查 1024 个事件 |\n| 平衡二叉搜索树 | 约 10 层 |\n| BTreeMap | 通常只需访问几层树节点，每层进行若干次比较 |\n\n而且我们已经在 `Alarm` 中保存了 ticket，只需额外保存注册时的 deadline，就拥有了直接删除所需要的完整信息。\n\n当然，BTreeMap 也会带来新的代价，例如节点分配、树的平衡维护，以及每次时钟中断检查最早事件的额外开销。这些需要后续实验验证。\n\n**直观地理解，我们现在使用的堆只擅长回答“下一个到期的事件是谁”，而 BTreeMap 还擅长回答“我现在要取消的这个事件在哪里”。**\n\n恰好 V1 引入主动删除之后，第二个问题也变得十分重要。"
+    },
+    {
+      "id": 84,
+      "turn_id": 16,
+      "timestamp": "2026-12-19T23:12:53.323+08:00",
+      "role": "user",
+      "kind": "prompt",
+      "content": "可以，尝试一下"
+    },
+    {
+      "id": 85,
+      "turn_id": 16,
+      "timestamp": "2026-12-19T23:12:57.964+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我会先把当前未提交的 V1 保存成独立对照，再实现 BTreeMap 版。两版会用同一套测试比较取消成本、中断响应和资源回收，并补测同一截止时间的独立取消，以及正常到期处理的代价。不会提交或推送。"
+    },
+    {
+      "id": 86,
+      "turn_id": 16,
+      "timestamp": "2026-12-19T23:13:57.451+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "我核对了仓库，V1 已经有本地提交 `3673d63`，工作区是干净的。我已从这个提交展开独立对照。新增的同截止时间测试会读取第一个任务实际注册的时刻，让另外两个任务精确对齐，再单独取消第一个任务。"
+    },
+    {
+      "id": 87,
+      "turn_id": 16,
+      "timestamp": "2026-12-19T23:15:34.789+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "V2 已经在 QEMU 上通过第一轮检查。同一截止时间的三个任务中，提前通知一个后，另外两个都按时恢复。新增的自然到期测试也确认了 1024 个有效事件能在同一次中断中处理完。接下来会和 V1 交替运行，比较两版开销。"
+    },
+    {
+      "id": 88,
+      "turn_id": 16,
+      "timestamp": "2026-12-19T23:16:50.713+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "指令计数测试里，1024 个有效事件时，每次提前返回从 6.55 降到 1.24 虚拟 µs。但 256 组反而从 1.91 升到 2.33。我会用同一版 Rust 单独统计树节点分配，检查这个反常点是否和反复分裂、合并有关。"
+    },
+    {
+      "id": 89,
+      "turn_id": 16,
+      "timestamp": "2026-12-19T23:18:09.104+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "独立计数确认了 256 组的特殊性。512 次插入再取消，树分配和释放节点各 512 次，255、257、1024 组三者都是零次。这个结果能解释为什么单看复杂度会高估 V2 的收益。我会把它和 QEMU 的计时分开列出。"
+    },
+    {
+      "id": 90,
+      "turn_id": 16,
+      "timestamp": "2026-12-19T23:19:31.926+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "在 1024 个有效事件的连续取消测试里，指令计数模式下的端到端唤醒延迟从 13.9 降到 4.1 虚拟 µs。换成 1024 个有效事件一起自然到期，V2 的处理耗时则增加了约 8%。这两种负载会分开评价。"
+    },
+    {
+      "id": 91,
+      "turn_id": 16,
+      "timestamp": "2026-12-19T23:20:47.517+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "普通时钟下的 20 对重叠测试已完成。1024 组里，到期与取消重叠的次数从 130/160 降到 25/160，命中后剩余时间的中位数从 15 降到 1 µs。不过端到端延迟只有 10 对更快，还不能说稳定改善。完整的三轮回归正在运行。"
+    },
+    {
+      "id": 92,
+      "turn_id": 16,
+      "timestamp": "2026-12-19T23:22:15.138+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "不启用观测功能的内核和多核配置都通过了编译检查。新版解析器也能读取之前的三种日志格式，并能拒绝缺少同截止时间测试、到期数量不符或计时异常的记录。完整回归每次启动约需两分钟，我会等三对数据齐全后再汇总。"
+    },
+    {
+      "id": 93,
+      "turn_id": 16,
+      "timestamp": "2026-12-19T23:24:34.512+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "第一对完整回归通过了。V2 在 T1 九组中都没有积累失效事件，T3 三档都没有弹出失效事件。T4 的 32 个限时等待任务也都在 100 ms 检查点前归还了内核栈。剩余两对正在按相反的启动顺序交替复测。"
+    },
+    {
+      "id": 94,
+      "turn_id": 16,
+      "timestamp": "2026-12-19T23:28:38.319+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "前两对完整回归里，1024 组的普通计时都从每次约 7.5 µs 降到约 3.4 µs。为了核实 256 组的反常点，我会在隔离副本里再测 255、256、257 三个相邻规模，保持正式测试的四档配置不变。"
+    },
+    {
+      "id": 95,
+      "turn_id": 16,
+      "timestamp": "2026-12-19T23:32:56.805+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "三轮完整回归已全部通过，V2 的 T4 最后一块栈在整批退出后 79–81 µs 内归还。T3 又出现了值得复核的差异，空载组三轮的端到端中位数接近翻倍，而 2048 组反而下降。我会按之前的办法单独跑 20 对 T3，再判断这是不是稳定回退。"
+    },
+    {
+      "id": 96,
+      "turn_id": 16,
+      "timestamp": "2026-12-19T23:34:19.501+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "相邻规模的 QEMU 对照也复现了局部高点。V2 在 255、256、257 个背景事件下分别耗时 1.18、2.29、1.09 虚拟 µs，只有中间一档慢于 V1。这意味着不宜直接拿 256 或 1024 当作切换数据结构的阈值。"
+    },
+    {
+      "id": 97,
+      "turn_id": 16,
+      "timestamp": "2026-12-19T23:38:37.575+08:00",
+      "role": "assistant",
+      "kind": "commentary",
+      "content": "20 对 T3 已跑完，空载延迟接近翻倍的现象没有复现。2048 组两版每轮都没有失效事件弹出，回调中位数为 98 和 106 µs。V2 的端到端中位数较低，主要差在回调入口之前。我会在报告里把这点和取消路径的收益区分开。"
+    },
+    {
+      "id": 98,
+      "turn_id": 16,
+      "timestamp": "2026-12-19T23:39:59.209+08:00",
+      "role": "assistant",
+      "kind": "final_answer",
+      "content": "V2 已经实现并完成前后对照实验，结果比较有意思。**BTreeMap 确实解决了全堆扫描问题，也保留了 V1 的资源回收收益，但引入了新的性能权衡。**\n\n详细报告见 [V2有序映射对照.md](docs/V2有序映射对照.md)。\n\n## 一、实现方式\n\n内核改动集中在 [timers.rs](arceos/modules/axtask/src/timers.rs)。\n\n使用以下结构替换原来的二叉堆：\n\n```rust\nBTreeMap<(TimeValue, u64), AxTaskRef>\n```\n\n提前取消时直接通过组合键删除：\n\n```rust\nlist.remove(&self.key)\n```\n\n取消复杂度由 O(n) 降至 O(log n)，保留原有 ticket 校验、主动释放任务引用和中断保护机制。\n\n## 二、主动取消性能\n\n普通 QEMU 时钟下，测量每次提前返回的平均耗时。\n\n| 有效背景事件数 | V1 | V2 | 耗时变化 |\n|---:|---:|---:|---:|\n| 0 | 3.369 µs | 5.896 µs | +75.0% |\n| 64 | 2.938 µs | 5.604 µs | +90.8% |\n| 256 | 5.279 µs | 7.146 µs | +35.4% |\n| 1024 | 7.254 µs | 3.320 µs | **−54.2%** |\n\n使用指令计数模式复核，1024 组的执行开销下降了 **81.1%**。\n\n![V2 取消开销对照](docs/results/v2/scan-icount/scan.png)\n\n## 三、发现了一个新的问题\n\n注意上图中 256 组的异常高点。我额外测试了相邻的三个规模，并统计了 BTreeMap 的节点分配次数。\n\n| 背景事件数 | V1 虚拟 µs | V2 虚拟 µs | V2 节点分配次数 |\n|---:|---:|---:|---:|\n| 255 | 1.891 | 1.180 | 0 |\n| 256 | 1.907 | 2.286 | 512 |\n| 257 | 1.907 | 1.087 | 0 |\n\n在当前 Rust 实现及插入顺序下，256 个事件恰好填满最右侧叶节点。每次插入新事件都会触发节点分裂，紧接着的取消又会触发合并。\n\n512 次请求对应了 512 次节点分配和释放。这个现象也通过独立的宿主机分配计数实验得到了验证。\n\n## 四、中断延迟与资源回收\n\n| 测试指标 | V1 | V2 |\n|---|---:|---:|\n| T1 失效事件峰值 | 0 | 0 |\n| T3 失效事件弹出数 | 0 | 0 |\n| T4 100 ms 后滞留内核栈 | 0 MiB | 0 MiB |\n| 1024 组取消与到期重叠次数 | 130/160 | **25/160** |\n| 重叠后剩余取消时间中位数 | 15 µs | **1 µs** |\n| 重叠测试端到端延迟（虚拟时间） | 13.9 µs | **4.1 µs** |\n\nT3 也额外进行了 20 对独立启动复测，没有发现稳定的端到端延迟回退。\n\n![V2 中断重叠测试](docs/results/v2/overlap/overlap.png)\n\n不过，1024 个有效事件同时自然到期时，V2 的指令计数处理开销增加了约 8.1%。\n\n## 五、目前的判断\n\n三个版本已经形成了比较完整的实验对照。\n\n| 版本 | 主要优势 | 主要问题 |\n|---|---|---|\n| V0 惰性删除 | 取消成本低 | 失效积累、资源滞留 |\n| V1 主动删除 + 堆 | 及时回收，小规模开销低 | 全堆扫描 |\n| V2 主动删除 + BTreeMap | 大规模取消性能好，降低中断阻塞 | 节点分配、小规模固定成本 |\n\n我建议先保留 V2。如果还要进一步优化，**索引堆现在成为了很有针对性的候选方案**，它有机会同时保留二叉堆的连续内存布局和按位置直接删除的能力。\n\n本轮共完成 104 次正式对照启动，测试代码、图表、[优化计划](docs/优化计划.md)和[测试设计](docs/测试设计.md)均已更新。多核配置通过编译检查，尚未进行多核运行测试。\n\n没有 commit 或 push。"
+    }
+  ]
+}
